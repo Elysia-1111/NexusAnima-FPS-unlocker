@@ -45,8 +45,8 @@ namespace NexusAnima240
         }
         internal static Label Label(string text,int x,int y,int w,int h,float size,Color color,bool bold=false)
         { return new Label {Text=text,Bounds=Rect(x,y,w,h),Font=Font(size,bold),ForeColor=color,BackColor=Color.Transparent}; }
-        internal static bool HasGame()
-        { var processes=Process.GetProcessesByName("NexusAnima"); bool present=processes.Length!=0; foreach(var p in processes)p.Dispose(); return present; }
+        internal static bool HasGame(string path)
+        { var game=Profile.ForExecutable(path);if(game==null)return false;var processes=Process.GetProcessesByName(game.ProcessName);bool present=processes.Length!=0;foreach(var p in processes)p.Dispose();return present; }
     }
 
     internal sealed class SoftButton : Button
@@ -139,6 +139,9 @@ namespace NexusAnima240
         private readonly SoftButton start;
         private readonly IconButton settingsButton;
         private readonly Label status;
+        private readonly Label gameTitle;
+        private readonly PictureBox gamePicture;
+        private Icon selectedGameIcon;
         private readonly System.Windows.Forms.Timer timer;
         private readonly NotifyIcon trayIcon;
         private readonly ContextMenuStrip trayMenu;
@@ -151,10 +154,10 @@ namespace NexusAnima240
 
         internal MainForm(bool auto,int initialFps) : base(520,410)
         {
-            autoStart=auto;Text="崩坏：因缘精灵 FPS解锁工具";settings=AppSettings.Load();
+            autoStart=auto;settings=AppSettings.Load();
             settings.GamePath=GameLocator.Resolve(settings.GamePath);settings.FrameRate=initialFps;
-            var icon=new PictureBox {Bounds=Ui.Rect(28,27,46,46),SizeMode=PictureBoxSizeMode.Zoom,BackColor=Color.Transparent,Image=Ui.GameIcon==null ? null : Ui.GameIcon.ToBitmap()};Controls.Add(icon);
-            Controls.Add(Ui.Label("崩坏：因缘精灵",87,25,285,32,22,Ui.Text,true));
+            gamePicture=new PictureBox {Bounds=Ui.Rect(28,27,46,46),SizeMode=PictureBoxSizeMode.Zoom,BackColor=Color.Transparent};Controls.Add(gamePicture);
+            gameTitle=Ui.Label("游戏",87,25,285,32,22,Ui.Text,true);Controls.Add(gameTitle);
             Controls.Add(Ui.Label("FPS解锁工具",89,60,200,22,12,Ui.Muted));
             settingsButton=new IconButton("settings",Ui.Rect(383,27,32,32));Controls.Add(settingsButton);
             var minimize=new IconButton("minimize",Ui.Rect(421,27,32,32));Controls.Add(minimize);
@@ -173,6 +176,7 @@ namespace NexusAnima240
             status.TextAlign=ContentAlignment.MiddleCenter;Controls.Add(status);
             trayMenu=TrayMenuAppearance.Create(ShowFromTray,Close);
             trayIcon=new NotifyIcon {Icon=Ui.GameIcon ?? SystemIcons.Application,Text=Text,ContextMenuStrip=trayMenu,Visible=false};
+            RefreshGameIdentity();
             trayIcon.MouseClick+=delegate(object sender,MouseEventArgs e){if(e.Button==MouseButtons.Left)ShowFromTray();};
             timer=new System.Windows.Forms.Timer {Interval=100};timer.Tick+=delegate {Poll();};timer.Start();
             Shown+=delegate {ActiveControl=start;fps.SelectionLength=0;if(autoStart)BeginInvoke(new Action(StartGame));};
@@ -185,10 +189,22 @@ namespace NexusAnima240
                 {
                     session.Stop();
                     if(!session.Restored && session.Lease!=null && session.Lease.WasWritten)
-                        MessageBox.Show(this,"恢复帧率未完成，请正常退出并重新打开游戏。","因缘精灵",MessageBoxButtons.OK,MessageBoxIcon.Information);
+                        MessageBox.Show(this,"恢复帧率未完成，请正常退出并重新打开游戏。",Text,MessageBoxButtons.OK,MessageBoxIcon.Information);
                     session.Dispose();session=null;
                 }
             };
+        }
+        private void RefreshGameIdentity()
+        {
+            var game=Profile.ForExecutable(settings.GamePath);
+            gameTitle.Text=game==null ? "游戏" : game.Name;
+            Text=gameTitle.Text+" FPS解锁工具";
+            Icon next=null;
+            try{if(game!=null && game.Id=="petit-planet" && File.Exists(settings.GamePath))next=Icon.ExtractAssociatedIcon(settings.GamePath);}catch{ }
+            if(next==null)next=(Icon)(Ui.GameIcon ?? SystemIcons.Application).Clone();
+            var previous=selectedGameIcon;selectedGameIcon=next;Icon=next;trayIcon.Icon=next;trayIcon.Text=Text;
+            var previousImage=gamePicture.Image;gamePicture.Image=next.ToBitmap();
+            if(previousImage!=null)previousImage.Dispose();if(previous!=null)previous.Dispose();
         }
         private void HideToTray()
         {
@@ -230,6 +246,8 @@ namespace NexusAnima240
                 if(trayIcon!=null){trayIcon.Visible=false;trayIcon.Dispose();}
                 if(trayMenu!=null)trayMenu.Dispose();
                 if(timer!=null)timer.Dispose();
+                if(gamePicture!=null && gamePicture.Image!=null){gamePicture.Image.Dispose();gamePicture.Image=null;}
+                if(selectedGameIcon!=null){selectedGameIcon.Dispose();selectedGameIcon=null;}
                 tips.Dispose();
             }
             base.Dispose(disposing);
@@ -246,7 +264,8 @@ namespace NexusAnima240
         {
             if(starting||session!=null)return;
             using(var dialog=new SettingsForm(settings)){dialog.ShowDialog(this);}
-            status.Text=GameLocator.IsGame(settings.GamePath) ? "游戏路径已就绪 · 启动后自动收起到托盘" : "请在设置中选择 NexusAnima.exe";
+            RefreshGameIdentity();
+            status.Text=GameLocator.IsGame(settings.GamePath) ? "游戏路径已就绪 · 启动后自动收起到托盘" : "请在设置中选择支持的游戏本体";
         }
         private void StartGame()
         {
@@ -254,9 +273,10 @@ namespace NexusAnima240
             int value;
             if(!Int32.TryParse(fps.Text,out value)||value<1||value>Profile.MaxFps)
             {invalid=true;status.Text="请输入 1–240 之间的整数";Invalidate();fps.Focus();return;}
-            if(Ui.HasGame()){status.Text="请先正常退出游戏，再从这里启动";return;}
             settings.GamePath=GameLocator.Resolve(settings.GamePath);
             if(!GameLocator.IsGame(settings.GamePath)){ShowSettings();if(!GameLocator.IsGame(settings.GamePath))return;}
+            RefreshGameIdentity();
+            if(Ui.HasGame(settings.GamePath)){status.Text="请先正常退出"+gameTitle.Text+"，再从这里启动";return;}
             try
             {
                 settings.FrameRate=value;settings.Save();
@@ -328,7 +348,7 @@ namespace NexusAnima240
         private readonly Label pathStatus;
         internal SettingsForm(AppSettings value) : base(520,370)
         {
-            settings=value;Text="设置 · 因缘精灵";StartPosition=FormStartPosition.CenterParent;ShowInTaskbar=false;
+            settings=value;Text="设置 · FPS解锁工具";StartPosition=FormStartPosition.CenterParent;ShowInTaskbar=false;
             Controls.Add(Ui.Label("设置",28,27,270,34,23,Ui.Text,true));
             var close=new IconButton("close",Ui.Rect(459,27,32,32));close.Click+=delegate {Close();};Controls.Add(close);
             Controls.Add(Ui.Label("游戏路径",29,90,180,25,14,Ui.Text,true));
@@ -339,16 +359,16 @@ namespace NexusAnima240
             auto.Click+=delegate
             {
                 string found=GameLocator.Detect();
-                if(found==null){pathStatus.Text="未找到游戏，请选择 NexusAnima.exe";return;}
+                if(found==null){pathStatus.Text="未找到游戏，请手动选择游戏本体";return;}
                 SavePath(found,"已自动识别游戏位置");
             };
             browse.Click+=delegate
             {
-                using(var dialog=new OpenFileDialog {Title="选择 NexusAnima.exe",Filter="因缘精灵 (NexusAnima.exe)|NexusAnima.exe",CheckFileExists=true,Multiselect=false})
+                using(var dialog=new OpenFileDialog {Title="选择游戏本体",Filter="支持的游戏|NexusAnima.exe;PetitPlanet.exe|星布谷地 (PetitPlanet.exe)|PetitPlanet.exe|因缘精灵 (NexusAnima.exe)|NexusAnima.exe",CheckFileExists=true,Multiselect=false})
                 {
                     if(GameLocator.IsGame(settings.GamePath))dialog.InitialDirectory=Path.GetDirectoryName(settings.GamePath);
                     if(dialog.ShowDialog(this)!=DialogResult.OK)return;
-                    if(!GameLocator.IsGame(dialog.FileName)){pathStatus.Text="请选择游戏目录中的 NexusAnima.exe";return;}
+                    if(!GameLocator.IsGame(dialog.FileName)){pathStatus.Text="请选择 NexusAnima.exe 或 PetitPlanet.exe";return;}
                     SavePath(dialog.FileName,"已保存游戏路径");
                 }
             };
@@ -356,7 +376,7 @@ namespace NexusAnima240
             var developer=Ui.Label("MissPinkElf",250,303,242,29,18,Ui.Mint,true);developer.TextAlign=ContentAlignment.MiddleRight;Controls.Add(developer);
         }
         private void SavePath(string path,string message)
-        {try{settings.GamePath=path;settings.Save();pathText.Text=path;pathStatus.Text=message;}catch(Exception e){pathStatus.Text="路径保存失败";Files.Log(e.Message);}}
+        {try{settings.GamePath=path;settings.Save();pathText.Text=path;pathStatus.Text=message+" · "+Profile.ForExecutable(path).Name;}catch(Exception e){pathStatus.Text="路径保存失败";Files.Log(e.Message);}}
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;

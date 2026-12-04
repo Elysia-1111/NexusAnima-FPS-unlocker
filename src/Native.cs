@@ -178,7 +178,7 @@ namespace NexusAnima240
                     byte[] sample = new byte[284]; Marshal.Copy(e, sample, 0, sample.Length);
                     if (BitConverter.ToInt32(sample, 0) != pid) return null;
                     string name = Encoding.Default.GetString(sample, 4, 260).Split('\0')[0];
-                    if (!String.Equals(Path.GetFileName(name), "NexusAnima.exe", StringComparison.OrdinalIgnoreCase)) return null;
+                    if (Profile.ForExecutable(name)==null) return null;
                     uint t0 = BitConverter.ToUInt32(sample, 268), t1 = BitConverter.ToUInt32(sample, 272), frames = BitConverter.ToUInt32(sample, 276);
                     uint duration = unchecked(t1 - t0), age = unchecked(Native.GetTickCount() - t1);
                     if (t0 == 0 || duration == 0 || duration > 10000 || age > 4000) return null;

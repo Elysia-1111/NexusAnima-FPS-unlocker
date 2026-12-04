@@ -1,0 +1,54 @@
+[
+  {
+    "Id": "nexus-anima",
+    "Name": "崩坏：因缘精灵",
+    "EnglishName": "Honkai: Nexus Anima",
+    "Version": "0.75.0",
+    "ExeName": "NexusAnima.exe",
+    "EngineHash": "91c53ce2ce0a0a6a519c453e6ab35829c64a6e80078468c6b6d26803e8bc8c2e",
+    "ExeHash": "71e76417daf4540cccc2eb5191fe223d254f333c83d550fa8e8cfbd55a477fcf",
+    "DefaultPaths": [
+      "%ProgramFiles%\\Nexus Anima\\games\\NexusAnima Game\\NexusAnima.exe",
+      "%ProgramFiles%\\miHoYo Launcher\\games\\NexusAnima Game\\NexusAnima.exe"
+    ],
+    "FpsRva": 44155228,
+    "CodeRvas": [
+      2145040,
+      2145056,
+      27790739,
+      27791636
+    ],
+    "CodeHex": [
+      "8b0546068102c3",
+      "890d36068102c3",
+      "8b05c3b3f900f30f2ac80f57d20f28c1f30fc2c2060f54c8f30f10156dc2c400",
+      "e8a7fbfffff30f5ac0f2440f10053256c400f2440f5ec0"
+    ]
+  },
+  {
+    "Id": "petit-planet",
+    "Name": "星布谷地",
+    "EnglishName": "Petit Planet",
+    "Version": "1.0.0",
+    "ExeName": "PetitPlanet.exe",
+    "EngineHash": "0fead3335c0f4041b8919b5432fe4d29805cb246e0546fc8e610f7158cca0157",
+    "ExeHash": "669c91599f252f4dd7a8373363de3a63c832084bf17cfb029119eaef3fa92f5d",
+    "DefaultPaths": [
+      "%ProgramFiles%\\miHoYo Launcher\\games\\PetitPlanet Game\\PetitPlanet.exe",
+      "%ProgramFiles%\\PetitPlanet Launcher\\games\\PetitPlanet Game\\PetitPlanet.exe"
+    ],
+    "FpsRva": 31465056,
+    "CodeRvas": [
+      428864,
+      428880,
+      5962083,
+      5962986
+    ],
+    "CodeHex": [
+      "8b051a93d901c3",
+      "890d0a93d901c3",
+      "660f6e05f52485010f5bc00f2ff07208f30f10059da26a01",
+      "e801fcffff0f57c9f30f5ac8f20f1005c2996a01f20f5ec1"
+    ]
+  }
+]

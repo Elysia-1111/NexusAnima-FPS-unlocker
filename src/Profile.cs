@@ -1,55 +1,94 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
 using System.Security.Cryptography;
 
 namespace NexusAnima240
 {
+    [DataContract] internal sealed class GameProfile
+    {
+        [DataMember] internal string Id, Name, EnglishName, Version, ExeName, EngineHash, ExeHash;
+        [DataMember] internal string[] DefaultPaths, CodeHex;
+        [DataMember] internal int FpsRva;
+        [DataMember] internal int[] CodeRvas;
+        internal byte[][] Code;
+        internal string ProcessName { get { return Path.GetFileNameWithoutExtension(ExeName); } }
+
+        internal void Initialize()
+        {
+            if (String.IsNullOrEmpty(Id) || Path.GetFileName(ExeName)!=ExeName ||
+                FpsRva<4096 || FpsRva>0x4000000 || (FpsRva&3)!=0 ||
+                CodeRvas==null || CodeRvas.Length!=4 || CodeHex==null || CodeHex.Length!=4 ||
+                EngineHash==null || EngineHash.Length!=64 || ExeHash==null || ExeHash.Length!=64)
+                throw new InvalidDataException("内置游戏适配数据格式异常。");
+            Code=CodeHex.Select(Profile.Hex).ToArray();
+            for(int i=0;i<Code.Length;i++)
+                if(Code[i].Length<7 || Code[i].Length>64 || CodeRvas[i]<4096 || CodeRvas[i]>0x4000000)
+                    throw new InvalidDataException("内置引擎特征格式异常。");
+            if(Code[0][0]!=0x8b || Code[0][1]!=0x05 || Code[1][0]!=0x89 || Code[1][1]!=0x0d ||
+                CodeRvas[0]+6+BitConverter.ToInt32(Code[0],2)!=FpsRva ||
+                CodeRvas[1]+6+BitConverter.ToInt32(Code[1],2)!=FpsRva)
+                throw new InvalidDataException("内置帧率地址校验失败。");
+        }
+        internal void CheckFiles(string executable)
+        {
+            if(!String.Equals(Path.GetFileName(executable),ExeName,StringComparison.OrdinalIgnoreCase) || Profile.Sha256(executable)!=ExeHash)
+                throw new InvalidOperationException(Name+"游戏可执行文件指纹不匹配，已拒绝启动。当前适配安装版本："+Version+"。");
+            CheckFile(Path.Combine(Path.GetDirectoryName(executable),"UnityPlayer.dll"));
+        }
+        internal void CheckFile(string path)
+        {
+            if(!String.Equals(Path.GetFileName(path),"UnityPlayer.dll",StringComparison.OrdinalIgnoreCase) || Profile.Sha256(path)!=EngineHash)
+                throw new InvalidOperationException(Name+"游戏引擎版本不匹配。当前适配安装版本："+Version+"；请等待工具适配。");
+        }
+        internal void CheckBytes(int index,byte[] data)
+        {
+            if(!Code[index].SequenceEqual(data))throw new InvalidOperationException("内存中的引擎特征不匹配，已拒绝修改。");
+        }
+        internal void CheckMemory(IntPtr handle,long moduleBase)
+        {
+            for(int i=0;i<CodeRvas.Length;i++)CheckBytes(i,Native.Read(handle,moduleBase+CodeRvas[i],Code[i].Length));
+        }
+    }
+
     internal static class Profile
     {
-        internal const int MaxFps = 240;
-        internal const string Hash = "91c53ce2ce0a0a6a519c453e6ab35829c64a6e80078468c6b6d26803e8bc8c2e";
-        internal const string ExeHash = "71e76417daf4540cccc2eb5191fe223d254f333c83d550fa8e8cfbd55a477fcf";
-        internal const string DefaultGamePath = @"C:\Program Files\Nexus Anima\games\NexusAnima Game\NexusAnima.exe";
-        internal const int FpsRva = 0x2a1c15c;
-        internal static readonly int[] CodeRvas = { 0x20bb10, 0x20bb20, 0x1a80d93, 0x1a81114 };
-        internal static readonly byte[][] Code = {
-            Hex("8b0546068102c3"),
-            Hex("890d36068102c3"),
-            Hex("8b05c3b3f900f30f2ac80f57d20f28c1f30fc2c2060f54c8f30f10156dc2c400"),
-            Hex("e8a7fbfffff30f5ac0f2440f10053256c400f2440f5ec0")
-        };
+        internal const int MaxFps=240;
+        internal static readonly GameProfile[] All=Load();
+        private static GameProfile[] Load()
+        {
+            using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("profiles.json"))
+            {
+                if(stream==null)throw new InvalidDataException("缺少内置游戏适配数据。");
+                var profiles=(GameProfile[])new DataContractJsonSerializer(typeof(GameProfile[])).ReadObject(stream);
+                if(profiles==null || profiles.Length==0)throw new InvalidDataException("没有可用的游戏适配。");
+                foreach(var profile in profiles)profile.Initialize();
+                if(profiles.Select(p=>p.ExeName.ToLowerInvariant()).Distinct().Count()!=profiles.Length)
+                    throw new InvalidDataException("游戏适配名称重复。");
+                return profiles;
+            }
+        }
+        internal static GameProfile ForExecutable(string path)
+        {
+            if(String.IsNullOrWhiteSpace(path))return null;
+            try{return All.FirstOrDefault(p=>String.Equals(Path.GetFileName(path),p.ExeName,StringComparison.OrdinalIgnoreCase));}
+            catch(ArgumentException){return null;}
+        }
         internal static byte[] Hex(string text)
         {
-            byte[] b = new byte[text.Length / 2];
-            for (int i = 0; i < b.Length; i++) b[i] = Convert.ToByte(text.Substring(i * 2, 2), 16);
-            return b;
+            if(text==null || (text.Length&1)!=0)throw new InvalidDataException("无效的引擎特征。");
+            byte[] bytes=new byte[text.Length/2];
+            for(int i=0;i<bytes.Length;i++)bytes[i]=Convert.ToByte(text.Substring(i*2,2),16);
+            return bytes;
         }
         internal static string Sha256(string path)
         {
-            using (var stream = File.OpenRead(path)) using (var sha = SHA256.Create())
-                return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
+            using(var stream=File.OpenRead(path))using(var sha=SHA256.Create())
+                return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant();
         }
-        internal static void CheckFile(string path)
-        {
-            if (!String.Equals(Path.GetFileName(path), "UnityPlayer.dll", StringComparison.OrdinalIgnoreCase) || Sha256(path) != Hash)
-                throw new InvalidOperationException("游戏引擎版本不匹配。当前工具仅适配本机 0.75.0 版本；已拒绝修改，请重新适配。");
-        }
-        internal static void CheckBytes(int index, byte[] data)
-        {
-            if (!Code[index].SequenceEqual(data)) throw new InvalidOperationException("内存中的引擎特征不匹配，已拒绝修改。");
-        }
-        internal static void CheckMemory(IntPtr handle, long moduleBase)
-        {
-            for (int i = 0; i < CodeRvas.Length; i++) CheckBytes(i, Native.Read(handle, moduleBase + CodeRvas[i], Code[i].Length));
-            // Getter and setter must both refer to exactly the same validated data RVA.
-            if (CodeRvas[0] + 6 + BitConverter.ToInt32(Code[0], 2) != FpsRva ||
-                CodeRvas[1] + 6 + BitConverter.ToInt32(Code[1], 2) != FpsRva)
-                throw new InvalidOperationException("内部适配数据不一致。");
-        }
-        internal static bool PlausibleOriginal(int value)
-        {
-            return value == -1 || (value >= 0 && value <= MaxFps);
-        }
+        internal static bool PlausibleOriginal(int value){return value==-1 || (value>=0 && value<=MaxFps);}
     }
 }

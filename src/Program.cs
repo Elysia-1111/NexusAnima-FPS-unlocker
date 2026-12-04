@@ -21,7 +21,7 @@ namespace NexusAnima240
     }
     [DataContract] internal sealed class Report
     {
-        [DataMember] public string Mode, Time, Error, RestoreMessage, EngineHash;
+        [DataMember] public string Mode, Time, Error, RestoreMessage, EngineHash, GameName, GameVersion;
         [DataMember] public bool Administrator, VerifiedProfile, Applied, Restored;
         [DataMember] public int ProcessId, OriginalTarget, RequestedTarget;
         [DataMember] public int? AfterRestoreTarget;
@@ -74,7 +74,7 @@ namespace NexusAnima240
         private static int CommandLine(string[] args)
         {
             string mode = "launch-run-worker";
-            var report = new Report { Mode=mode, Time=DateTimeOffset.Now.ToString("o"), Administrator=IsAdmin, EngineHash=Profile.Hash };
+            var report = new Report { Mode=mode, Time=DateTimeOffset.Now.ToString("o"), Administrator=IsAdmin };
             string reportPath = Option(args, "--report", Path.Combine(Files.DataDir, mode + ".json"));
             Session session = null;
             var observation = new Stopwatch();
@@ -84,6 +84,7 @@ namespace NexusAnima240
                 int seconds = Int32.Parse(Option(args, "--seconds", "180"));
                 if (seconds < 1 || seconds > 600) throw new ArgumentException("测试持续时间须为 1–600 秒。");
                 session=Session.Launch(Option(args,"--game-path",GameLocator.Resolve(AppSettings.Load().GamePath)),report.RequestedTarget,Files.Log,delegate { return false; });
+                report.EngineHash=session.Game.EngineHash;report.GameName=session.Game.Name;report.GameVersion=session.Game.Version;
                 report.ProcessId=session.Pid;
                 Thread.Sleep(2500);
                 report.BeforeFps=Rtss.ReadFps(session.Pid);
@@ -145,16 +146,18 @@ namespace NexusAnima240
             IntPtr h=IntPtr.Zero, value=IntPtr.Zero;
             try
             {
-                foreach (int index in Enumerable.Range(0,Profile.Code.Length))
+                foreach(var game in Profile.All)
                 {
-                    Profile.CheckBytes(index,Profile.Code[index]);
-                    byte[] mutated=(byte[])Profile.Code[index].Clone(); mutated[0]^=1;
-                    bool rejected=false; try { Profile.CheckBytes(index,mutated); } catch (InvalidOperationException) { rejected=true; }
-                    if (!rejected) throw new Exception("Mismatched signature accepted");
+                    foreach (int index in Enumerable.Range(0,game.Code.Length))
+                    {
+                        game.CheckBytes(index,game.Code[index]);
+                        byte[] mutated=(byte[])game.Code[index].Clone(); mutated[0]^=1;
+                        bool rejected=false; try { game.CheckBytes(index,mutated); } catch (InvalidOperationException) { rejected=true; }
+                        if (!rejected) throw new Exception("Mismatched signature accepted");
+                    }
+                    if (game.CodeRvas[0]+6+BitConverter.ToInt32(game.Code[0],2)!=game.FpsRva || game.CodeRvas[1]+6+BitConverter.ToInt32(game.Code[1],2)!=game.FpsRva) throw new Exception("RIP target mismatch");
+                    results.Add("PASS: "+game.ExeName+" signatures reject mutations and getter/setter resolve to its own frame target.");
                 }
-                results.Add("PASS: all four code signatures reject modified bytes.");
-                if (Profile.CodeRvas[0]+6+BitConverter.ToInt32(Profile.Code[0],2)!=Profile.FpsRva || Profile.CodeRvas[1]+6+BitConverter.ToInt32(Profile.Code[1],2)!=Profile.FpsRva) throw new Exception("RIP target mismatch");
-                results.Add("PASS: getter and setter resolve to the same frame target RVA.");
                 value=Marshal.AllocHGlobal(4); Marshal.WriteInt32(value,60);
                 h=Native.OpenProcess(0x438,false,Process.GetCurrentProcess().Id);
                 if (h==IntPtr.Zero) throw Native.Error("self-test OpenProcess");
@@ -198,9 +201,9 @@ namespace NexusAnima240
                 }
                 results.Add("PASS: arbitrary integers 1/137/239/240 accepted; 0/-1/241/360/decimal/text rejected.");
                 string test=Path.Combine(Files.DataDir,"self-test-restore.json");
-                Files.Save(test,new RestoreRecord {Pid=123,Created=456,Original=60,Target=240,Hash=Profile.Hash});
+                Files.Save(test,new RestoreRecord {Pid=123,Created=456,Original=60,Target=240,Hash=Profile.All[0].EngineHash});
                 RestoreRecord read=Files.Load<RestoreRecord>(test);
-                if (read.Created!=456 || read.Original!=60 || read.Hash!=Profile.Hash) throw new Exception("Journal round trip failed");
+                if (read.Created!=456 || read.Original!=60 || read.Hash!=Profile.All[0].EngineHash) throw new Exception("Journal round trip failed");
                 File.Delete(test); results.Add("PASS: crash recovery record is durably written and read.");
                 File.WriteAllLines(output,results); return 0;
             }

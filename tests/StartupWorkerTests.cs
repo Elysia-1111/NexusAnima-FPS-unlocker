@@ -9,10 +9,11 @@ namespace NexusAnima240
 {
     internal static class StartupWorkerTests
     {
+        private static GameProfile game;
         private static void Check(bool condition,string reason){if(!condition)throw new Exception(reason);}
         private static void Run(bool apc,bool cancel)
         {
-            string directory=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"native-test"),path=Path.Combine(directory,"NexusAnima.exe");
+            string directory=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"native-test"),path=Path.Combine(directory,game.ExeName);
             var startup=new Native.StartupInfo();startup.cb=(uint)Marshal.SizeOf(typeof(Native.StartupInfo));Native.ProcessInfo created;
             if(!Native.CreateProcess(path,new StringBuilder("\""+path+"\""),IntPtr.Zero,IntPtr.Zero,false,4,IntPtr.Zero,directory,ref startup,out created))throw Native.Error("Create owned suspended mock");
             bool resumed=false;WorkerBridge bridge=null;
@@ -41,10 +42,10 @@ namespace NexusAnima240
                 using(var process=Process.GetProcessById(created.Pid)){if(!process.HasExited){process.Kill();process.WaitForExit();}}
             }
         }
-        private static int Main()
+        private static int Main(string[] args)
         {
             Files.Initialize();
-            try{Run(false,false);Run(true,false);Run(true,true);return 0;}
+            try{game=Profile.ForExecutable(args.Length>0?args[0]:"NexusAnima.exe");Check(game!=null,"Unknown test profile");Console.WriteLine("Testing "+game.ExeName);Run(false,false);Run(true,false);Run(true,true);return 0;}
             catch(Exception e){Console.WriteLine("FAIL: "+e);return 1;}
         }
     }

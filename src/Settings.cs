@@ -32,25 +32,42 @@ namespace NexusAnima240
     {
         internal static bool IsGame(string path)
         {
-            try { return !String.IsNullOrWhiteSpace(path) && String.Equals(Path.GetFileName(path),"NexusAnima.exe",StringComparison.OrdinalIgnoreCase) && File.Exists(path) && File.Exists(Path.Combine(Path.GetDirectoryName(path),"UnityPlayer.dll")); }
+            try { return Profile.ForExecutable(path)!=null && File.Exists(path) && File.Exists(Path.Combine(Path.GetDirectoryName(path),"UnityPlayer.dll")); }
             catch { return false; }
         }
-        private static string InFolder(string folder)
+        private static string InFolder(string folder,GameProfile game)
         {
             if (String.IsNullOrWhiteSpace(folder)) return null;
-            foreach (string relative in new[] {"NexusAnima.exe",@"NexusAnima Game\NexusAnima.exe",@"games\NexusAnima Game\NexusAnima.exe"})
+            foreach (string relative in new[] {game.ExeName,Path.Combine(game.ProcessName+" Game",game.ExeName),Path.Combine("games",game.ProcessName+" Game",game.ExeName)})
             { string path=Path.Combine(folder,relative); if (IsGame(path)) return path; }
             return null;
         }
         internal static string Detect()
         {
-            Process[] games=Process.GetProcessesByName("NexusAnima");
-            foreach (var p in games)
-            { try { string path=Native.ImagePath(p.Id); if (IsGame(path)) return path; } catch { } finally { p.Dispose(); } }
-            if (IsGame(Profile.DefaultGamePath)) return Profile.DefaultGamePath;
+            foreach(var game in Profile.All)
+            {
+                Process[] games=Process.GetProcessesByName(game.ProcessName);
+                bool running=games.Length>0;
+                try
+                {
+                    foreach(var process in games)
+                    {try{string path=Native.ImagePath(process.Id);if(IsGame(path))return path;}catch{}}
+                }
+                finally{foreach(var process in games)process.Dispose();}
+                // A protected running process may hide its path. Prefer that game's
+                // known installations over another supported game's defaults.
+                if(running){string found=DetectInstalled(game);if(found!=null)return found;}
+            }
+            foreach(var game in Profile.All){string found=DetectInstalled(game);if(found!=null)return found;}
+            return null;
+        }
+        private static string DetectInstalled(GameProfile game)
+        {
+            foreach(string candidate in game.DefaultPaths)
+            {string path=Environment.ExpandEnvironmentVariables(candidate);if(IsGame(path))return path;}
             foreach (string root in new[] {Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)})
-                foreach (string folder in new[] {"Nexus Anima","HoYoPlay","miHoYo Launcher"})
-                { string found=InFolder(Path.Combine(root,folder)); if (found!=null) return found; }
+                foreach (string folder in new[] {"Nexus Anima","PetitPlanet Launcher","HoYoPlay","miHoYo Launcher"})
+                { string found=InFolder(Path.Combine(root,folder),game); if (found!=null) return found; }
             foreach (RegistryView view in new[] {RegistryView.Registry64,RegistryView.Registry32})
             {
                 try
@@ -64,8 +81,8 @@ namespace NexusAnima240
                             {
                                 if (item==null) continue;
                                 string name=item.GetValue("DisplayName","") as string ?? "";
-                                if (name.IndexOf("Nexus Anima",StringComparison.OrdinalIgnoreCase)<0 && name.IndexOf("因缘精灵",StringComparison.OrdinalIgnoreCase)<0) continue;
-                                string found=InFolder(item.GetValue("InstallLocation","") as string);
+                                if (name.IndexOf(game.Name.Replace("崩坏：",""),StringComparison.OrdinalIgnoreCase)<0 && name.IndexOf(game.ProcessName,StringComparison.OrdinalIgnoreCase)<0 && name.IndexOf(game.EnglishName.Replace("Honkai: ",""),StringComparison.OrdinalIgnoreCase)<0) continue;
+                                string found=InFolder(item.GetValue("InstallLocation","") as string,game);
                                 if (found!=null) return found;
                             }
                     }

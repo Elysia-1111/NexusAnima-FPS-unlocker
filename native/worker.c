@@ -3,10 +3,10 @@
 #include <stdint.h>
 #include <wchar.h>
 #include <string.h>
+#include "bin/profiles.h"
 
 #define CHANNEL_MAGIC 0x5046414e
 #define CHANNEL_VERSION 2
-#define FPS_RVA 0x2a1c15c
 #ifndef PROCESS_QUERY_LIMITED_INFORMATION
 #define PROCESS_QUERY_LIMITED_INFORMATION 0x1000
 #endif
@@ -21,11 +21,6 @@ typedef struct Shared {
 static HMODULE own_module;
 static volatile LONG started;
 
-static const BYTE signature0[]={0x8b,0x05,0x46,0x06,0x81,0x02,0xc3};
-static const BYTE signature1[]={0x89,0x0d,0x36,0x06,0x81,0x02,0xc3};
-static const BYTE signature2[]={0x8b,0x05,0xc3,0xb3,0xf9,0x00,0xf3,0x0f,0x2a,0xc8,0x0f,0x57,0xd2,0x0f,0x28,0xc1,0xf3,0x0f,0xc2,0xc2,0x06,0x0f,0x54,0xc8,0xf3,0x0f,0x10,0x15,0x6d,0xc2,0xc4,0x00};
-static const BYTE signature3[]={0xe8,0xa7,0xfb,0xff,0xff,0xf3,0x0f,0x5a,0xc0,0xf2,0x44,0x0f,0x10,0x05,0x32,0x56,0xc4,0x00,0xf2,0x44,0x0f,0x5e,0xc0};
-
 static LONG read_atomic(volatile LONG *value) { return InterlockedCompareExchange(value,0,0); }
 static int plausible(LONG value) { return value==-1 || (value>=0 && value<=240); }
 static int writable(volatile LONG *address)
@@ -37,12 +32,34 @@ static int writable(volatile LONG *address)
         (protection==PAGE_READWRITE || protection==PAGE_WRITECOPY) &&
         (uintptr_t)address+sizeof(LONG)<=(uintptr_t)page.BaseAddress+page.RegionSize;
 }
-static int valid_engine(BYTE *engine)
+static int readable_engine(BYTE *engine,DWORD offset,DWORD length)
 {
-    return engine && !memcmp(engine+0x20bb10,signature0,sizeof(signature0)) &&
-        !memcmp(engine+0x20bb20,signature1,sizeof(signature1)) &&
-        !memcmp(engine+0x1a80d93,signature2,sizeof(signature2)) &&
-        !memcmp(engine+0x1a81114,signature3,sizeof(signature3));
+    MEMORY_BASIC_INFORMATION page;
+    BYTE *address=engine+offset;
+    if(!VirtualQuery(address,&page,sizeof(page)))return 0;
+    DWORD protection=page.Protect & 0xff;
+    return page.AllocationBase==engine && page.State==MEM_COMMIT && !(page.Protect&PAGE_GUARD) &&
+        (protection==PAGE_READONLY || protection==PAGE_READWRITE || protection==PAGE_WRITECOPY ||
+         protection==PAGE_EXECUTE_READ || protection==PAGE_EXECUTE_READWRITE || protection==PAGE_EXECUTE_WRITECOPY) &&
+        (uintptr_t)address+length<=(uintptr_t)page.BaseAddress+page.RegionSize;
+}
+static int valid_engine(BYTE *engine,const EngineProfile *profile)
+{
+    if(!engine || !profile || !readable_engine(engine,0,4096))return 0;
+    IMAGE_DOS_HEADER *dos=(IMAGE_DOS_HEADER*)engine;
+    if(dos->e_magic!=IMAGE_DOS_SIGNATURE || dos->e_lfanew<0 || dos->e_lfanew>4096-sizeof(IMAGE_NT_HEADERS64))return 0;
+    IMAGE_NT_HEADERS64 *nt=(IMAGE_NT_HEADERS64*)(engine+dos->e_lfanew);
+    if(nt->Signature!=IMAGE_NT_SIGNATURE || nt->OptionalHeader.Magic!=IMAGE_NT_OPTIONAL_HDR64_MAGIC)return 0;
+    DWORD size=nt->OptionalHeader.SizeOfImage;
+    if(profile->fps_rva>size || size-profile->fps_rva<sizeof(LONG))return 0;
+    int i;
+    for(i=0;i<4;i++){
+        const EngineSignature *signature=&profile->code[i];
+        if(signature->rva>size || size-signature->rva<signature->length ||
+           !readable_engine(engine,signature->rva,signature->length) ||
+           memcmp(engine+signature->rva,signature->bytes,signature->length))return 0;
+    }
+    return 1;
 }
 
 // This export is invoked only after LoadLibrary has returned. DllMain does not
@@ -56,7 +73,10 @@ __declspec(dllexport) DWORD WINAPI NexusStart(LPVOID unused)
     if(!length || length>=MAX_PATH){ExitThread(ERROR_BAD_EXE_FORMAT);return ERROR_BAD_EXE_FORMAT;}
     WCHAR *base=image,*scan;
     for(scan=image;*scan;scan++)if(*scan==L'\\')base=scan+1;
-    if(lstrcmpiW(base,L"NexusAnima.exe")){ExitThread(ERROR_BAD_EXE_FORMAT);return ERROR_BAD_EXE_FORMAT;}
+    const EngineProfile *profile=NULL;unsigned int profile_index;
+    for(profile_index=0;profile_index<ENGINE_PROFILE_COUNT;profile_index++)
+        if(!lstrcmpiW(base,engine_profiles[profile_index].exe)){profile=&engine_profiles[profile_index];break;}
+    if(!profile){ExitThread(ERROR_BAD_EXE_FORMAT);return ERROR_BAD_EXE_FORMAT;}
     lstrcpyW(name,L"Local\\NexusAnimaFPS_v2_");
     WCHAR digits[12];int digits_count=0,name_length=lstrlenW(name);DWORD pid=GetCurrentProcessId();
     do{digits[digits_count++]=(WCHAR)(L'0'+pid%10);pid/=10;}while(pid);
@@ -82,8 +102,8 @@ __declspec(dllexport) DWORD WINAPI NexusStart(LPVOID unused)
         if((DWORD)(now-waiting_since)>90000){error=9;goto done;}
         Sleep(50);
     }
-    if(!valid_engine(engine)){error=2;goto done;}
-    fps=(volatile LONG*)(engine+FPS_RVA);
+    if(!valid_engine(engine,profile)){error=2;goto done;}
+    fps=(volatile LONG*)(engine+profile->fps_rva);
     if(!writable(fps) || !plausible(read_atomic(fps))){error=3;goto done;}
     original=read_atomic(fps);
     InterlockedExchange(&shared->original,original);
@@ -126,7 +146,7 @@ done:
     if(written && fps)
     {
         restore=4;
-        if(writable(fps) && valid_engine(engine))
+        if(writable(fps) && valid_engine(engine,profile))
         {
             LONG current=read_atomic(fps);
             if(current==target)

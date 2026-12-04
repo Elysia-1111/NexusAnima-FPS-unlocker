@@ -93,6 +93,7 @@ namespace NexusAnima240
         internal int Pid;
         internal long Created;
         internal string GamePath;
+        internal GameProfile Game;
         internal IntPtr Handle;
         internal FpsLease Lease;
         internal WorkerBridge Worker;
@@ -112,12 +113,12 @@ namespace NexusAnima240
             if (!ownsMutex) throw new InvalidOperationException("另一个解锁实例正在运行，请先停止它。");
         }
 
-        internal static int FindPid()
+        internal static int FindPid(GameProfile game)
         {
-            Process[] matches = Process.GetProcessesByName("NexusAnima");
+            Process[] matches = Process.GetProcessesByName(game.ProcessName);
             try
             {
-                if (matches.Length == 0) throw new InvalidOperationException("未发现 NexusAnima.exe。请先从米哈游启动器打开游戏。");
+                if (matches.Length == 0) throw new InvalidOperationException("未发现 "+game.ExeName+"。");
                 if (matches.Length != 1) throw new InvalidOperationException("发现多个游戏进程，请只保留一个游戏实例。");
                 return matches[0].Id;
             }
@@ -130,14 +131,13 @@ namespace NexusAnima240
             try
             {
                 s.LockWriter();
-                Process[] existing=Process.GetProcessesByName("NexusAnima");
+                s.Game=Profile.ForExecutable(gamePath);
+                if(s.Game==null)throw new InvalidOperationException("请选择已支持的游戏本体：NexusAnima.exe 或 PetitPlanet.exe。");
+                Process[] existing=Process.GetProcessesByName(s.Game.ProcessName);
                 int count=existing.Length; foreach (var p in existing) p.Dispose();
-                if (count!=0) throw new InvalidOperationException("请先从游戏内正常退出《崩坏：因缘精灵》，再由本工具启动。当前游戏不会被强制关闭。");
+                if (count!=0) throw new InvalidOperationException("请先从游戏内正常退出《"+s.Game.Name+"》，再由本工具启动。当前游戏不会被强制关闭。");
                 s.GamePath=Path.GetFullPath(gamePath);
-                if (!String.Equals(Path.GetFileName(s.GamePath),"NexusAnima.exe",StringComparison.OrdinalIgnoreCase) || Profile.Sha256(s.GamePath)!=Profile.ExeHash)
-                    throw new InvalidOperationException("游戏可执行文件指纹不匹配，已拒绝启动。");
-                string unityPath=Path.Combine(Path.GetDirectoryName(s.GamePath),"UnityPlayer.dll");
-                Profile.CheckFile(unityPath);
+                s.Game.CheckFiles(s.GamePath);
                 Native.StartupInfo startup=new Native.StartupInfo(); startup.cb=(uint)System.Runtime.InteropServices.Marshal.SizeOf(typeof(Native.StartupInfo));
                 Native.ProcessInfo created;
                 // Prepare the FPS module using the handles returned for this launch,
@@ -188,7 +188,7 @@ namespace NexusAnima240
         {
             if (Active) return;
             if (!Alive) throw new InvalidOperationException("游戏已退出。");
-            Files.Save(Files.JournalPath, new RestoreRecord { Pid=Pid, Created=Created, Original=Lease.Original, Target=Lease.Target, Hash=Profile.Hash });
+            Files.Save(Files.JournalPath, new RestoreRecord { Pid=Pid, Created=Created, Original=Lease.Original, Target=Lease.Target, Hash=Game.EngineHash });
             Active = true;
             try { Worker.Start();SynchronizeWorker();Files.Log("Enabled in-process target=" + Lease.Target); }
             catch { Stop(); throw; }
@@ -204,7 +204,7 @@ namespace NexusAnima240
             int original=Worker.Original;
             if(Worker.WasWritten && original!=Lease.Original)
             {
-                Files.Save(Files.JournalPath,new RestoreRecord {Pid=Pid,Created=Created,Original=original,Target=Lease.Target,Hash=Profile.Hash});
+                Files.Save(Files.JournalPath,new RestoreRecord {Pid=Pid,Created=Created,Original=original,Target=Lease.Target,Hash=Game.EngineHash});
                 Files.Log("Worker captured game-selected restore target="+original);
             }
             Lease.Original=original;Lease.LastConfirmedValue=Worker.Current;Lease.WasWritten=Worker.WasWritten;

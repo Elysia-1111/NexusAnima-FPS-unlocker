@@ -1,22 +1,22 @@
-# Honkai: Nexus Anima FPS Unlocker
+# FPS Unlocker · Nexus Anima / Petit Planet
 
 [简体中文](README.md)
 
-PC games still locked to 60 FPS in 2026? A small tool for raising the frame-rate limit in the Windows version of **Honkai: Nexus Anima**, developed by **MissPinkElf**.
+PC games still locked to 60 FPS in 2026? A small tool for raising the frame-rate limit in the Windows versions of **Honkai: Nexus Anima** and **Petit Planet**, developed by **MissPinkElf**.
 
-Set a custom limit of **1–240 FPS** (default: **240**). The tool automatically remembers your last frame rate and game path. After the game starts, it hides in the system tray and maintains your chosen frame rate in the background. Exiting the tool normally restores the game's original frame-rate limit, usually 60 FPS.
+Set a custom limit of **1–240 FPS** (default: **240**). The tool automatically remembers your last frame rate and game path. After the game starts, it hides in the system tray and maintains your chosen frame rate in the background. Exiting the tool normally restores the game's original frame-rate setting.
 
 > **Before you begin (please read):**
 >
 > - **The game must be closed first:** Fully exit the game, then launch it through this tool. The tool cannot take over a game that is already running.
-> - **Supported version:** Currently supports only the Windows version of Honkai: Nexus Anima **0.75.0 (the installation package for the third playtest)**. Updating the game or using a different installation package may cause a “Version mismatch” message. If this happens, wait for a compatible tool update.
+> - **Supported games and versions:** The Windows versions of Honkai: Nexus Anima **0.75.0 (the installation package for the third playtest)** and Petit Planet **1.0.0**. Updating a game or using a different installation package may cause a “Version mismatch” message. If this happens, wait for a compatible tool update.
 > - **System requirements:** Verified on **64-bit Windows 11**; requires **.NET Framework 4.8.1**. If the tool shows an error or does not open, first [download .NET Framework 4.8.1 Runtime from Microsoft](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net481) and install it. You do not need the Developer Pack.
 
 ## Quick start
 
 1. **Download and extract**
 
-   Open this repository's **[Releases](https://github.com/Elysia-1111/NexusAnima-FPS-unlocker/releases/latest)** page and download the latest attached package, **`NexusAnimaFPS-MissPinkElf-v1.2.zip`**. Extract the entire archive into a separate folder of your choice. It does not need to be inside the game folder.
+   Open this repository's **[Releases](https://github.com/Elysia-1111/NexusAnima-FPS-unlocker/releases/latest)** page and download the latest attached package, **`NexusAnimaFPS-MissPinkElf-v1.3.zip`**. Extract the entire archive into a separate folder of your choice. It does not need to be inside the game folder.
 
 2. **Launch the game**
 
@@ -34,8 +34,10 @@ If the tool cannot automatically find the game:
 
 1. Click the **gear icon** in the top-right corner of the main window.
 2. Try **自动识别 (Auto-detect)** first. If the game is still not found, click **选择游戏文件 (Select game file)**.
-3. Open the game's installation folder and select the game executable, **`NexusAnima.exe`**, usually inside a `games` or `NexusAnima Game` folder. **Do not** select a desktop shortcut, the game launcher, or this tool itself.
+3. Open the installation folder for the game you want to play. Select **`PetitPlanet.exe`** for Petit Planet, or **`NexusAnima.exe`** for Nexus Anima, usually inside a `PetitPlanet Game` or `NexusAnima Game` folder respectively. **Do not** select a desktop shortcut, the game launcher, or this tool itself.
 4. Once the status at the bottom confirms that the path is ready, close Settings. The path is saved automatically.
+
+**Switching games:** Exit the game currently being unlocked, then follow the steps above to select the other game's executable. The main window's title and tray icon will change to match. Both games support a limit of 1–240 FPS. The tool unlocks one game at a time.
 
 ## System tray and exiting
 
