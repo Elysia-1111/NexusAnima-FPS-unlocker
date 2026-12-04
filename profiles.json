@@ -50,5 +50,61 @@
       "660f6e05f52485010f5bc00f2ff07208f30f10059da26a01",
       "e801fcffff0f57c9f30f5ac8f20f1005c2996a01f20f5ec1"
     ]
+  },
+  {
+    "Id": "star-rail",
+    "Name": "崩坏：星穹铁道",
+    "EnglishName": "Honkai: Star Rail",
+    "Version": "4.7.0",
+    "ExeName": "StarRail.exe",
+    "EngineName": "UnityPlayer.dll",
+    "InstallFolder": "Star Rail Game",
+    "EngineHash": "5b8210edff3aa3637240aba18a198d8f2d2d561ea4c321f36b34164ec1ea9bd1",
+    "ExeHash": "d2327ee290575d5cdcdfc07449397dd88916f69d2b51d2d86d17f10cd0496e8d",
+    "DefaultPaths": [
+      "%ProgramFiles%\\miHoYo Launcher\\games\\Star Rail Game\\StarRail.exe",
+      "%ProgramFiles%\\HoYoPlay\\games\\Star Rail Game\\StarRail.exe"
+    ],
+    "FpsRva": 32493312,
+    "CodeRvas": [
+      9708352,
+      9712176,
+      9706086,
+      9706105
+    ],
+    "CodeHex": [
+      "8b05baab5b01c3",
+      "890dca9c5b01e925591c00",
+      "660f6e0592b45b01f20f103d4abd1d010f5bc00f5ac8f20f5ef9eb03",
+      "0f5ac8f20f5ef9eb030f57ff66410f2ff90f866002000048"
+    ]
+  },
+  {
+    "Id": "genshin",
+    "Name": "原神",
+    "EnglishName": "Genshin Impact",
+    "Version": "7.2.0",
+    "ExeName": "YuanShen.exe",
+    "EngineName": "YuanShen.exe",
+    "InstallFolder": "Genshin Impact Game",
+    "EngineHash": "8b014f64b5dc12fbc476e0c362b053abfdd7a1378cd282e4ad81057621dbd6b5",
+    "ExeHash": "8b014f64b5dc12fbc476e0c362b053abfdd7a1378cd282e4ad81057621dbd6b5",
+    "DefaultPaths": [
+      "%ProgramFiles%\\miHoYo Launcher\\games\\Genshin Impact Game\\YuanShen.exe",
+      "%ProgramFiles%\\HoYoPlay\\games\\Genshin Impact Game\\YuanShen.exe"
+    ],
+    "FpsRva": 89851748,
+    "CodeRvas": [
+      23826976,
+      23826992,
+      23842711,
+      23826914
+    ],
+    "CodeHex": [
+      "8b053e75ef03c3",
+      "890d2e75ef03c3",
+      "660f6e0dc537ef030f57c00f5bc90f297424300f2fc1720af30f1035",
+      "8b0d7c75ef03660f6ec90f5bc985c07e07660f6ec90f5bc9"
+    ]
   }
 ]

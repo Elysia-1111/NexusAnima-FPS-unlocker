@@ -18,7 +18,7 @@ namespace NexusAnima240
                 try
                 {
                     IntPtr handle=process.Handle;long module=0;var timer=Stopwatch.StartNew();
-                    while(module==0 && timer.ElapsedMilliseconds<3000){module=Native.FindUnityModule(handle,Path.Combine(directory,"UnityPlayer.dll"));if(module==0)Thread.Sleep(25);}
+                    while(module==0 && timer.ElapsedMilliseconds<3000){module=Native.FindImageByMemoryMap(handle,game.EngineName);if(module==0)Thread.Sleep(25);}
                     Check(module!=0,"Mock engine did not load");
                     for(int i=0;i<game.Code.Length;i++)
                     {

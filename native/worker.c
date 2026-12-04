@@ -97,7 +97,7 @@ __declspec(dllexport) DWORD WINAPI NexusStart(LPVOID unused)
         DWORD now=GetTickCount();
         InterlockedExchange(&shared->worker_tick,(LONG)now);
         if(read_atomic(&shared->command)==2 || (DWORD)(now-(DWORD)read_atomic(&shared->owner_tick))>10000)goto done;
-        engine=(BYTE*)GetModuleHandleW(L"UnityPlayer.dll");
+        engine=(BYTE*)GetModuleHandleW(profile->engine);
         if(engine)break;
         if((DWORD)(now-waiting_since)>90000){error=9;goto done;}
         Sleep(50);

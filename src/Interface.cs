@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -21,16 +22,18 @@ namespace NexusAnima240
         internal static readonly Color Blue=Color.FromArgb(145,178,243);
         internal static readonly Color Line=Color.FromArgb(63,77,94);
         internal static Icon GameIcon;
-        internal static Icon PlanetIcon;
+        private static readonly Dictionary<string,Icon> GameIcons=new Dictionary<string,Icon>();
+        internal static Icon IconFor(GameProfile game)
+        {Icon icon;return GameIcons.TryGetValue(game.Id,out icon)?icon:SystemIcons.Application;}
         [DllImport("user32.dll")] private static extern uint GetDpiForSystem();
         [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr window,int attribute,ref int value,int size);
         internal static void Initialize()
         {
             try { Scale=GetDpiForSystem()/96f; } catch { Scale=1; }
-            using (var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("NexusAnima.ico"))
-                if (input!=null) using (var icon=new Icon(input,new Size(256,256))) GameIcon=(Icon)icon.Clone();
-            using (var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("PetitPlanet.ico"))
-                if (input!=null) using (var icon=new Icon(input,new Size(256,256))) PlanetIcon=(Icon)icon.Clone();
+            foreach(var game in Profile.All)
+                using(var input=Assembly.GetExecutingAssembly().GetManifestResourceStream(game.ProcessName+".ico"))
+                    if(input!=null)using(var icon=new Icon(input,new Size(256,256)))GameIcons[game.Id]=(Icon)icon.Clone();
+            GameIcon=IconFor(Profile.All[0]);
         }
         internal static int S(float size) { return (int)Math.Round(size*Scale); }
         internal static Font Font(float size,bool bold=false) { return new Font("Microsoft YaHei UI",size*Scale,bold ? FontStyle.Bold : FontStyle.Regular,GraphicsUnit.Pixel); }
@@ -253,7 +256,7 @@ namespace NexusAnima240
             var game=settings.SelectedGame;
             gameTitle.Text=game.Name;
             Text=gameTitle.Text+" FPS解锁工具";
-            Icon next=(Icon)((game.Id=="petit-planet" ? Ui.PlanetIcon : Ui.GameIcon) ?? SystemIcons.Application).Clone();
+            Icon next=(Icon)Ui.IconFor(game).Clone();
             var previous=selectedGameIcon;selectedGameIcon=next;Icon=next;trayIcon.Icon=next;trayIcon.Text=Text;
             var previousImage=gamePicture.Image;gamePicture.Image=next.ToBitmap();
             if(previousImage!=null)previousImage.Dispose();if(previous!=null)previous.Dispose();
@@ -419,7 +422,7 @@ namespace NexusAnima240
         internal SettingsForm(AppSettings value) : base(520,370)
         {
             settings=value;Text="设置 · FPS解锁工具";StartPosition=FormStartPosition.CenterParent;ShowInTaskbar=false;
-            Icon=(settings.SelectedGame.Id=="petit-planet" ? Ui.PlanetIcon : Ui.GameIcon) ?? SystemIcons.Application;
+            Icon=Ui.IconFor(settings.SelectedGame);
             Controls.Add(Ui.Label("设置",28,27,270,34,23,Ui.Text,true));
             var close=new IconButton("close",Ui.Rect(459,27,32,32));close.Click+=delegate {Close();};Controls.Add(close);
             Controls.Add(Ui.Label("游戏路径 · "+settings.SelectedGame.Name,29,90,450,25,14,Ui.Text,true));

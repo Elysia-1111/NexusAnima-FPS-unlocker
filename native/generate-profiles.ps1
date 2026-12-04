@@ -4,7 +4,7 @@ $gameProfiles=Get-Content -LiteralPath $ProfilePath -Raw -Encoding UTF8 | Conver
 $headerLines=New-Object 'System.Collections.Generic.List[string]'
 $headerLines.Add('/* Generated from profiles.json; do not edit. */')
 $headerLines.Add('typedef struct EngineSignature { DWORD rva, length; const BYTE *bytes; } EngineSignature;')
-$headerLines.Add('typedef struct EngineProfile { const WCHAR *exe; DWORD fps_rva; EngineSignature code[4]; } EngineProfile;')
+$headerLines.Add('typedef struct EngineProfile { const WCHAR *exe, *engine; DWORD fps_rva; EngineSignature code[4]; } EngineProfile;')
 for($profileIndex=0;$profileIndex -lt $gameProfiles.Count;$profileIndex++){
     $gameProfile=$gameProfiles[$profileIndex]
     if($gameProfile.ExeName -notmatch '^[A-Za-z0-9]+\.exe$' -or $gameProfile.CodeRvas.Count -ne 4 -or $gameProfile.CodeHex.Count -ne 4){throw 'Invalid game profile.'}
@@ -18,7 +18,9 @@ for($profileIndex=0;$profileIndex -lt $gameProfiles.Count;$profileIndex++){
 $headerLines.Add('static const EngineProfile engine_profiles[]={')
 for($profileIndex=0;$profileIndex -lt $gameProfiles.Count;$profileIndex++){
     $gameProfile=$gameProfiles[$profileIndex]
-    $headerLines.Add('{L"'+$gameProfile.ExeName+'",0x'+([int]$gameProfile.FpsRva).ToString('x')+',{')
+    $engineName=if($gameProfile.EngineName){$gameProfile.EngineName}else{'UnityPlayer.dll'}
+    if($engineName -notmatch '^[A-Za-z0-9]+\.(dll|exe)$'){throw 'Invalid engine module name.'}
+    $headerLines.Add('{L"'+$gameProfile.ExeName+'",L"'+$engineName+'",0x'+([int]$gameProfile.FpsRva).ToString('x')+',{')
     for($signatureIndex=0;$signatureIndex -lt 4;$signatureIndex++){
         $headerLines.Add(('{{0x{0:x},sizeof(profile_{1}_signature_{2}),profile_{1}_signature_{2}}},' -f [int]$gameProfile.CodeRvas[$signatureIndex],$profileIndex,$signatureIndex))
     }

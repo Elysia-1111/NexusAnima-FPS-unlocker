@@ -132,7 +132,7 @@ namespace NexusAnima240
             {
                 s.LockWriter();
                 s.Game=Profile.ForExecutable(gamePath);
-                if(s.Game==null)throw new InvalidOperationException("请选择已支持的游戏本体：NexusAnima.exe 或 PetitPlanet.exe。");
+                if(s.Game==null)throw new InvalidOperationException("请选择主界面所选游戏的可执行文件。");
                 Process[] existing=Process.GetProcessesByName(s.Game.ProcessName);
                 int count=existing.Length; foreach (var p in existing) p.Dispose();
                 if (count!=0) throw new InvalidOperationException("请先从游戏内正常退出《"+s.Game.Name+"》，再由本工具启动。当前游戏不会被强制关闭。");

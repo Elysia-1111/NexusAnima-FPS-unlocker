@@ -12,7 +12,42 @@ $gameProfiles=Get-Content -LiteralPath $profileFile -Raw -Encoding UTF8 | Conver
 if($LASTEXITCODE -ne 0){throw 'Mock engine compilation failed.'}
 & $NativeCompiler '-Wl,-subsystem=windows' -Wall -o (Join-Path $mockDirectory 'NexusAnima.exe') (Join-Path $PSScriptRoot 'mock_game.c') -lkernel32
 if($LASTEXITCODE -ne 0){throw 'Mock process compilation failed.'}
-foreach($gameProfile in $gameProfiles){if($gameProfile.ExeName -ne 'NexusAnima.exe'){Copy-Item -LiteralPath (Join-Path $mockDirectory 'NexusAnima.exe') -Destination (Join-Path $mockDirectory $gameProfile.ExeName) -Force}}
+function Initialize-MockMainImage([string]$Path,$Profile) {
+    $stream=[IO.File]::Open($Path,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite)
+    $reader=New-Object IO.BinaryReader($stream)
+    try {
+        $stream.Position=0x3c;$peOffset=$reader.ReadUInt32()
+        $stream.Position=$peOffset+6;$count=$reader.ReadUInt16()
+        $stream.Position=$peOffset+20;$optionalSize=$reader.ReadUInt16()
+        $sections=@()
+        for($index=0;$index -lt $count;$index++) {
+            $stream.Position=$peOffset+24+$optionalSize+40*$index+12
+            $sections+=,[pscustomobject]@{Rva=$reader.ReadUInt32();RawSize=$reader.ReadUInt32();Offset=$reader.ReadUInt32()}
+        }
+        $patches=@([pscustomobject]@{Rva=$Profile.FpsRva;Bytes=[BitConverter]::GetBytes([int]60)})
+        for($index=0;$index -lt 4;$index++) {
+            [byte[]]$bytes=[regex]::Matches($Profile.CodeHex[$index],'..') | ForEach-Object {[Convert]::ToByte($_.Value,16)}
+            $patches+=,[pscustomobject]@{Rva=$Profile.CodeRvas[$index];Bytes=$bytes}
+        }
+        foreach($patch in $patches) {
+            $section=$sections | Where-Object {$patch.Rva -ge $_.Rva -and $patch.Rva+$patch.Bytes.Length -le $_.Rva+$_.RawSize} | Select-Object -First 1
+            if(-not $section){throw 'Mock image does not contain the required test arena.'}
+            $stream.Position=$section.Offset+$patch.Rva-$section.Rva
+            $stream.Write($patch.Bytes,0,$patch.Bytes.Length)
+        }
+        $stream.Flush()
+    } finally {$reader.Dispose();$stream.Dispose()}
+}
+foreach($gameProfile in $gameProfiles){
+    if($gameProfile.EngineName -eq $gameProfile.ExeName){
+        $mainMock=Join-Path $mockDirectory $gameProfile.ExeName
+        & $NativeCompiler '-Wl,-subsystem=windows' -Wall -o $mainMock (Join-Path $PSScriptRoot 'mock_main_game.c') -lkernel32
+        if($LASTEXITCODE -ne 0){throw 'Main-image fixture compilation failed.'}
+        Initialize-MockMainImage $mainMock $gameProfile
+    } elseif($gameProfile.ExeName -ne 'NexusAnima.exe') {
+        Copy-Item -LiteralPath (Join-Path $mockDirectory 'NexusAnima.exe') -Destination (Join-Path $mockDirectory $gameProfile.ExeName) -Force
+    }
+}
 $csharpCompiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $source=Join-Path $repositoryRoot 'src'
 $native=Join-Path $repositoryRoot 'native\bin'

@@ -1,26 +1,37 @@
-# FPS Unlocker · Nexus Anima / Petit Planet
+# FPS Unlocker · Genshin Impact / Star Rail / Nexus Anima / Petit Planet
 
 [简体中文](README.md)
 
-PC games still locked to 60 FPS in 2026? A small tool for raising the frame-rate limit in the Windows versions of **Honkai: Nexus Anima** and **Petit Planet**, developed by **MissPinkElf**.
+PC games still locked to 60 FPS in 2026? A small tool for raising the frame-rate limit in the Windows versions of **Genshin Impact**, **Honkai: Star Rail**, **Honkai: Nexus Anima** and **Petit Planet**, developed by **MissPinkElf**.
 
 Set a custom limit of **1–240 FPS** (default: **240**) and switch games using the dropdown in the main window. The tool saves each game's path separately and remembers your last selected game and frame rate. The name and icons update to match your selection. After the game starts, it hides in the system tray and maintains your chosen frame rate in the background. Exiting the tool normally restores the game's original frame-rate setting.
 
 > **Before you begin (please read):**
 >
 > - **The game must be closed first:** Fully exit the game, then launch it through this tool. The tool cannot take over a game that is already running.
-> - **Supported games and versions:** The Windows versions of Honkai: Nexus Anima **0.75.0 (the installation package for the third playtest)** and Petit Planet **1.0.0**. Updating a game or using a different installation package may cause a “Version mismatch” message. If this happens, wait for a compatible tool update.
+> - **Version compatibility:** Only the Windows installation packages listed below are supported. Updating a game or using another package may cause a “Version mismatch” message. The new Genshin Impact and Star Rail support is pending in-game testing; actual unlocking results have not yet been verified.
 > - **System requirements:** Verified on **64-bit Windows 11**; requires **.NET Framework 4.8.1**. If the tool shows an error or does not open, first [download .NET Framework 4.8.1 Runtime from Microsoft](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net481) and install it. You do not need the Developer Pack.
+
+## Supported versions
+
+| Game | Installation version | Verification status |
+| --- | --- | --- |
+| Honkai: Nexus Anima | 0.75.0 (third playtest package) | Verified in the game |
+| Petit Planet | 1.0.0 | Verified in the game |
+| Honkai: Star Rail (mainland China client) | 4.7.0 | Installation files matched and local tests passed; in-game testing pending |
+| Genshin Impact (mainland China client) | 7.2.0 | Installation files matched and local tests passed; in-game testing pending |
+
+The new Genshin Impact and Star Rail integrations have passed local program tests, but their frame-rate behavior in actual gameplay has not yet been verified. International client packages are not included in this release.
 
 ## Quick start
 
 1. **Download and extract**
 
-   Open this repository's **[Releases](https://github.com/Elysia-1111/NexusAnima-FPS-unlocker/releases/latest)** page and download the latest attached package, **`NexusAnimaFPS-MissPinkElf-v1.3.1.zip`**. Extract the entire archive into a separate folder of your choice. It does not need to be inside the game folder.
+   Check the repository's **[Releases](https://github.com/Elysia-1111/NexusAnima-FPS-unlocker/releases)** page for published versions. The v1.4 test package is named **`NexusAnimaFPS-MissPinkElf-v1.4.zip`**. If it is not listed, this version has not been published yet. Extract the entire archive into a separate folder outside the game folder.
 
 2. **Launch the game**
 
-   Run the extracted **`NexusAnimaFPS.exe`**. In the **游戏 (Game) dropdown**, select **崩坏：因缘精灵 (Honkai: Nexus Anima)** or **星布谷地 (Petit Planet)**. Enter a target frame rate (a whole number from 1 to 240, such as `120`, `144` or `240`), and click **启动游戏 (Launch game)**.
+   Run the extracted **`NexusAnimaFPS.exe`**. Select the game you want to play from the **游戏 (Game) dropdown**. Enter a target frame rate (a whole number from 1 to 240, such as `120`, `144` or `240`), and click **启动游戏 (Launch game)**.
 
    *If Windows asks for administrator permission, click “Yes.” The tool needs this permission to apply the frame-rate setting.*
 
@@ -34,10 +45,17 @@ If the tool cannot automatically find the game:
 
 1. Select the game in the main window's **游戏 (Game) dropdown**, then click the **gear icon** in the top-right corner.
 2. Try **自动识别 (Auto-detect)** first. If the game is still not found, click **选择游戏文件 (Select game file)**. These settings apply only to the currently selected game.
-3. Open the installation folder for the game you want to play. Select **`PetitPlanet.exe`** for Petit Planet, or **`NexusAnima.exe`** for Nexus Anima, usually inside a `PetitPlanet Game` or `NexusAnima Game` folder respectively. **Do not** select a desktop shortcut, the game launcher, or this tool itself.
+3. Open the game's installation folder and select the file listed below. **Do not** select a desktop shortcut, the game launcher, or this tool itself.
 4. Once the status confirms that the path has been detected or saved, close Settings. Each game's path is saved separately, so you do not need to select it again when switching games.
 
-**Switching games:** Exit the game currently being unlocked, then choose the other game from the main window's **游戏 (Game) dropdown**. The tool uses that game's saved path. On first selection, it tries to find the game automatically; if it cannot, select the path manually in Settings. The main window's name, window icon and tray icon update together. Both games support a limit of 1–240 FPS. The tool unlocks one game at a time; switching is temporarily disabled during launch and while the game is running.
+| Game | File to select | Typical folder |
+| --- | --- | --- |
+| Honkai: Nexus Anima | `NexusAnima.exe` | `NexusAnima Game` |
+| Petit Planet | `PetitPlanet.exe` | `PetitPlanet Game` |
+| Honkai: Star Rail | `StarRail.exe` | `Star Rail Game` |
+| Genshin Impact | `YuanShen.exe` | `Genshin Impact Game` |
+
+**Switching games:** Exit the game currently being unlocked, then choose another game from the main window's **游戏 (Game) dropdown**. The tool uses that game's saved path. On first selection, it tries to find the game automatically; if it cannot, select the path manually in Settings. The main window's name, window icon and tray icon update together. All four games support a limit of 1–240 FPS. The tool unlocks one game at a time; switching is temporarily disabled during launch and while the game is running.
 
 ## System tray and exiting
 

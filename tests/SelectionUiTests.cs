@@ -21,7 +21,7 @@ namespace NexusAnima240
             var settings=Field<AppSettings>(form,"settings");
             Check(form.Text==game.Name+" FPS解锁工具" && Field<Label>(form,"gameTitle").Text==game.Name,"Window or header title does not match the selection");
             Check(settings.SelectedGame==game && settings.GamePath==path,"Selection did not activate its own saved path");
-            var expected=game.Id=="petit-planet" ? Ui.PlanetIcon : Ui.GameIcon;
+            var expected=Ui.IconFor(game);
             Check(IconBytes(form.Icon)==IconBytes(expected),"Window icon does not match the game");
             var tray=Field<NotifyIcon>(form,"trayIcon");
             Check(IconBytes(tray.Icon)==IconBytes(expected) && tray.Text==form.Text,"Tray identity does not match the game");
@@ -54,7 +54,7 @@ namespace NexusAnima240
                     string folder=Path.Combine(root,game.Id);Directory.CreateDirectory(folder);
                     paths[game.Id]=Path.Combine(folder,game.ExeName);
                     File.WriteAllText(paths[game.Id],"owned UI fixture; never launched");
-                    File.WriteAllText(Path.Combine(folder,"UnityPlayer.dll"),"owned UI fixture");
+                    if(game.EngineName!=game.ExeName)File.WriteAllText(game.EnginePath(paths[game.Id]),"owned UI fixture");
                 }
                 new AppSettings{SelectedGameId=planet.Id,GamePath=paths[planet.Id],GamePaths=paths,FrameRate=137}.Save();
                 using(var form=new MainForm(false,137))
@@ -73,7 +73,18 @@ namespace NexusAnima240
                     Snapshot(form,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"planet-selection.png"));
                     Check(Field<TextBox>(form,"fps").Text=="137","Switching changed the entered FPS");
                     Console.WriteLine("PASS: changing the real dropdown updates each game's title, icons and path while preserving the FPS.");
+                    var iconSet=new HashSet<string>();
+                    foreach(var game in Profile.All)
+                    {
+                        selector.SelectedIndex=Array.IndexOf(Profile.All,game);
+                        CheckSelection(form,game,paths[game.Id]);
+                        Check(iconSet.Add(IconBytes(form.Icon)),"Two games share the same icon");
+                        Snapshot(form,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,game.Id+"-selection.png"));
+                    }
+                    selector.SelectedIndex=Array.IndexOf(Profile.All,planet);
+                    Console.WriteLine("PASS: all four games use their own paths, titles and distinct icons.");
                     var saved=AppSettings.Load();
+                    Check(Profile.All.All(game=>saved.GamePaths[game.Id]==paths[game.Id]),"A game path was lost during the full selection round trip");
                     Check(saved.SelectedGame==planet && saved.GamePaths[nexus.Id]==paths[nexus.Id] && saved.GamePaths[planet.Id]==paths[planet.Id],"Dropdown event did not persist both paths");
                 }
                 using(var reopened=new MainForm(false,AppSettings.Load().FrameRate))

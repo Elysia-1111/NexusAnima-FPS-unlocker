@@ -12,23 +12,28 @@ namespace NexusAnima240
     {
 #pragma warning disable 0649 // Populated by DataContractJsonSerializer from the embedded catalog.
         [DataMember] internal string Id, Name, EnglishName, Version, ExeName, EngineHash, ExeHash;
+        [DataMember] internal string EngineName, InstallFolder;
         [DataMember] internal string[] DefaultPaths, CodeHex;
         [DataMember] internal int FpsRva;
         [DataMember] internal int[] CodeRvas;
 #pragma warning restore 0649
         internal byte[][] Code;
         internal string ProcessName { get { return Path.GetFileNameWithoutExtension(ExeName); } }
+        internal string EnginePath(string executable) { return Path.Combine(Path.GetDirectoryName(executable),EngineName); }
 
         internal void Initialize()
         {
+            if(String.IsNullOrEmpty(EngineName))EngineName="UnityPlayer.dll";
+            if(String.IsNullOrEmpty(InstallFolder))InstallFolder=ProcessName+" Game";
             if (String.IsNullOrEmpty(Id) || Path.GetFileName(ExeName)!=ExeName ||
-                FpsRva<4096 || FpsRva>0x4000000 || (FpsRva&3)!=0 ||
+                Path.GetFileName(EngineName)!=EngineName || Path.GetFileName(InstallFolder)!=InstallFolder ||
+                FpsRva<4096 || FpsRva>0x40000000 || (FpsRva&3)!=0 ||
                 CodeRvas==null || CodeRvas.Length!=4 || CodeHex==null || CodeHex.Length!=4 ||
                 EngineHash==null || EngineHash.Length!=64 || ExeHash==null || ExeHash.Length!=64)
                 throw new InvalidDataException("内置游戏适配数据格式异常。");
             Code=CodeHex.Select(Profile.Hex).ToArray();
             for(int i=0;i<Code.Length;i++)
-                if(Code[i].Length<7 || Code[i].Length>64 || CodeRvas[i]<4096 || CodeRvas[i]>0x4000000)
+                if(Code[i].Length<7 || Code[i].Length>64 || CodeRvas[i]<4096 || CodeRvas[i]>0x40000000)
                     throw new InvalidDataException("内置引擎特征格式异常。");
             if(Code[0][0]!=0x8b || Code[0][1]!=0x05 || Code[1][0]!=0x89 || Code[1][1]!=0x0d ||
                 CodeRvas[0]+6+BitConverter.ToInt32(Code[0],2)!=FpsRva ||
@@ -39,11 +44,12 @@ namespace NexusAnima240
         {
             if(!String.Equals(Path.GetFileName(executable),ExeName,StringComparison.OrdinalIgnoreCase) || Profile.Sha256(executable)!=ExeHash)
                 throw new InvalidOperationException(Name+"游戏可执行文件指纹不匹配，已拒绝启动。当前适配安装版本："+Version+"。");
-            CheckFile(Path.Combine(Path.GetDirectoryName(executable),"UnityPlayer.dll"));
+            if(!String.Equals(EngineName,ExeName,StringComparison.OrdinalIgnoreCase))CheckFile(EnginePath(executable));
+            else if(EngineHash!=ExeHash)throw new InvalidDataException("内置游戏版本校验信息不一致。");
         }
         internal void CheckFile(string path)
         {
-            if(!String.Equals(Path.GetFileName(path),"UnityPlayer.dll",StringComparison.OrdinalIgnoreCase) || Profile.Sha256(path)!=EngineHash)
+            if(!String.Equals(Path.GetFileName(path),EngineName,StringComparison.OrdinalIgnoreCase) || Profile.Sha256(path)!=EngineHash)
                 throw new InvalidOperationException(Name+"游戏引擎版本不匹配。当前适配安装版本："+Version+"；请等待工具适配。");
         }
         internal void CheckBytes(int index,byte[] data)

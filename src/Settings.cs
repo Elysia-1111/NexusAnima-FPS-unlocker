@@ -84,7 +84,7 @@ namespace NexusAnima240
     {
         internal static bool IsGame(string path)
         {
-            try { return Profile.ForExecutable(path)!=null && File.Exists(path) && File.Exists(Path.Combine(Path.GetDirectoryName(path),"UnityPlayer.dll")); }
+            try { var game=Profile.ForExecutable(path);return game!=null && File.Exists(path) && File.Exists(game.EnginePath(path)); }
             catch { return false; }
         }
         internal static bool IsGame(string path,GameProfile game)
@@ -92,7 +92,7 @@ namespace NexusAnima240
         private static string InFolder(string folder,GameProfile game)
         {
             if (String.IsNullOrWhiteSpace(folder)) return null;
-            foreach (string relative in new[] {game.ExeName,Path.Combine(game.ProcessName+" Game",game.ExeName),Path.Combine("games",game.ProcessName+" Game",game.ExeName)})
+            foreach (string relative in new[] {game.ExeName,Path.Combine(game.InstallFolder,game.ExeName),Path.Combine("games",game.InstallFolder,game.ExeName)})
             { string path=Path.Combine(folder,relative); if (IsGame(path,game)) return path; }
             return null;
         }
