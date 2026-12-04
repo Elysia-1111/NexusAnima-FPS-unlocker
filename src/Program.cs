@@ -61,7 +61,7 @@ namespace NexusAnima240
                 Application.SetCompatibleTextRenderingDefault(false);
                 Ui.Initialize();
                 int fps=args.Contains("--fps") ? ParseTarget(args) : AppSettings.Load().FrameRate;
-                using (var form=new MainForm(args.Contains("--launch-auto"),fps))
+                using (var form=new MainForm(args.Contains("--launch-auto"),fps,Option(args,"--game-id",null)))
                 {
                     if (args.Contains("--render-preview")) form.RenderPreview(Option(args,"--render-preview",null));
                     else Application.Run(form);
@@ -83,7 +83,8 @@ namespace NexusAnima240
                 report.RequestedTarget = ParseTarget(args);
                 int seconds = Int32.Parse(Option(args, "--seconds", "180"));
                 if (seconds < 1 || seconds > 600) throw new ArgumentException("测试持续时间须为 1–600 秒。");
-                session=Session.Launch(Option(args,"--game-path",GameLocator.Resolve(AppSettings.Load().GamePath)),report.RequestedTarget,Files.Log,delegate { return false; });
+                var settings=AppSettings.Load();settings.ResolveSelectedPath();
+                session=Session.Launch(Option(args,"--game-path",settings.GamePath),report.RequestedTarget,Files.Log,delegate { return false; });
                 report.EngineHash=session.Game.EngineHash;report.GameName=session.Game.Name;report.GameVersion=session.Game.Version;
                 report.ProcessId=session.Pid;
                 Thread.Sleep(2500);

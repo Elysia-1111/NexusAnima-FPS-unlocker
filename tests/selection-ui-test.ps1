@@ -1,0 +1,14 @@
+$ErrorActionPreference='Stop'
+$repositoryRoot=Split-Path -Parent $PSScriptRoot
+$testOutput=Join-Path $PSScriptRoot 'bin'
+New-Item -ItemType Directory -Path $testOutput -Force | Out-Null
+$sources=Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'src') -Filter '*.cs' | ForEach-Object { $_.FullName }
+$profileFile=Join-Path $repositoryRoot 'profiles.json'
+$nexusIcon=Join-Path $repositoryRoot 'assets\NexusAnima.ico'
+$planetIcon=Join-Path $repositoryRoot 'assets\PetitPlanet.ico'
+$executable=Join-Path $testOutput 'SelectionUiTests.exe'
+$compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+& $compiler /nologo /target:exe /platform:x64 /optimize+ /utf8output /main:NexusAnima240.SelectionUiTests "/out:$executable" "/resource:$profileFile,profiles.json" "/resource:$nexusIcon,NexusAnima.ico" "/resource:$planetIcon,PetitPlanet.ico" /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Runtime.Serialization.dll (Join-Path $PSScriptRoot 'SelectionUiTests.cs') $sources
+if($LASTEXITCODE -ne 0){throw 'Selection UI tests compilation failed.'}
+& $executable | Tee-Object -FilePath (Join-Path $testOutput 'SelectionUiTests.txt')
+if($LASTEXITCODE -ne 0){throw 'Selection UI tests failed.'}

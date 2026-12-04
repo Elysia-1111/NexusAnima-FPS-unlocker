@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Windows.Forms;
+
+namespace NexusAnima240
+{
+    internal static class SelectionUiTests
+    {
+        private static void Check(bool value,string message){if(!value)throw new Exception(message);}
+        private static T Field<T>(object value,string name)
+        {return (T)value.GetType().GetField(name,BindingFlags.NonPublic|BindingFlags.Instance).GetValue(value);}
+        private static string IconBytes(Icon icon)
+        {using(var stream=new MemoryStream()){icon.Save(stream);return Convert.ToBase64String(stream.ToArray());}}
+        private static void CheckSelection(MainForm form,GameProfile game,string path)
+        {
+            var settings=Field<AppSettings>(form,"settings");
+            Check(form.Text==game.Name+" FPS解锁工具" && Field<Label>(form,"gameTitle").Text==game.Name,"Window or header title does not match the selection");
+            Check(settings.SelectedGame==game && settings.GamePath==path,"Selection did not activate its own saved path");
+            var expected=game.Id=="petit-planet" ? Ui.PlanetIcon : Ui.GameIcon;
+            Check(IconBytes(form.Icon)==IconBytes(expected),"Window icon does not match the game");
+            var tray=Field<NotifyIcon>(form,"trayIcon");
+            Check(IconBytes(tray.Icon)==IconBytes(expected) && tray.Text==form.Text,"Tray identity does not match the game");
+            using(var dialog=new SettingsForm(settings))
+            {
+                Check(dialog.Controls.OfType<TextBox>().Single().Text==path,"Settings displays the other game's path");
+                Check(dialog.Controls.OfType<Label>().Any(x=>x.Text=="游戏路径 · "+game.Name),"Settings is missing the selected game's name");
+                Check(IconBytes(dialog.Icon)==IconBytes(expected),"Settings icon does not match the game");
+            }
+        }
+        private static void Snapshot(MainForm form,string path)
+        {
+            form.ShowInTaskbar=false;form.Show();Application.DoEvents();
+            using(var bitmap=new Bitmap(form.Width,form.Height))
+            {form.DrawToBitmap(bitmap,new Rectangle(0,0,form.Width,form.Height));bitmap.Save(path,ImageFormat.Png);}
+            form.Hide();
+        }
+        [STAThread] private static int Main()
+        {
+            string previous=Files.DataDir;
+            string root=Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"selection-fixture-"+Guid.NewGuid().ToString("N")));
+            Files.DataDir=root;Directory.CreateDirectory(root);
+            try
+            {
+                Native.SetProcessDPIAware();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Ui.Initialize();
+                var nexus=Profile.ForExecutable("NexusAnima.exe");var planet=Profile.ForExecutable("PetitPlanet.exe");
+                var paths=new Dictionary<string,string>();
+                foreach(var game in Profile.All)
+                {
+                    string folder=Path.Combine(root,game.Id);Directory.CreateDirectory(folder);
+                    paths[game.Id]=Path.Combine(folder,game.ExeName);
+                    File.WriteAllText(paths[game.Id],"owned UI fixture; never launched");
+                    File.WriteAllText(Path.Combine(folder,"UnityPlayer.dll"),"owned UI fixture");
+                }
+                new AppSettings{SelectedGameId=planet.Id,GamePath=paths[planet.Id],GamePaths=paths,FrameRate=137}.Save();
+                using(var form=new MainForm(false,137))
+                {
+                    var selector=form.Controls.OfType<GameSelector>().Single();
+                    CheckSelection(form,planet,paths[planet.Id]);
+                    Check(selector.SelectedIndex==Array.IndexOf(Profile.All,planet),"Initial dropdown selection is wrong");
+                    Console.WriteLine("PASS: the saved game initializes the dropdown, window, settings and tray identity.");
+                    string planetIcon=IconBytes(form.Icon);
+                    selector.SelectedIndex=Array.IndexOf(Profile.All,nexus);
+                    CheckSelection(form,nexus,paths[nexus.Id]);
+                    Check(IconBytes(form.Icon)!=planetIcon,"Both games use the same icon");
+                    Snapshot(form,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"nexus-selection.png"));
+                    selector.SelectedIndex=Array.IndexOf(Profile.All,planet);
+                    CheckSelection(form,planet,paths[planet.Id]);
+                    Snapshot(form,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"planet-selection.png"));
+                    Check(Field<TextBox>(form,"fps").Text=="137","Switching changed the entered FPS");
+                    Console.WriteLine("PASS: changing the real dropdown updates each game's title, icons and path while preserving the FPS.");
+                    var saved=AppSettings.Load();
+                    Check(saved.SelectedGame==planet && saved.GamePaths[nexus.Id]==paths[nexus.Id] && saved.GamePaths[planet.Id]==paths[planet.Id],"Dropdown event did not persist both paths");
+                }
+                using(var reopened=new MainForm(false,AppSettings.Load().FrameRate))
+                {
+                    CheckSelection(reopened,planet,paths[planet.Id]);
+                    Check(reopened.Controls.OfType<GameSelector>().Single().SelectedIndex==Array.IndexOf(Profile.All,planet),"Reopening lost the last selection");
+                    reopened.Controls.OfType<GameSelector>().Single().SelectedIndex=Array.IndexOf(Profile.All,nexus);
+                    CheckSelection(reopened,nexus,paths[nexus.Id]);
+                }
+                Console.WriteLine("PASS: reopening retains the last game and both custom paths.");
+                using(var explicitSelection=new MainForm(false,137,planet.Id))
+                {
+                    CheckSelection(explicitSelection,planet,paths[planet.Id]);
+                    Check(explicitSelection.Controls.OfType<GameSelector>().Single().SelectedIndex==Array.IndexOf(Profile.All,planet),"Explicit launch selection does not reach the dropdown");
+                }
+                Console.WriteLine("PASS: the explicit launch game overrides a different saved selection without losing its path.");
+                return 0;
+            }
+            catch(Exception e){Console.WriteLine("FAIL: "+e);return 1;}
+            finally
+            {
+                Files.DataDir=previous;
+                string allowed=Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;
+                if(root.StartsWith(allowed,StringComparison.OrdinalIgnoreCase) && Path.GetFileName(root).StartsWith("selection-fixture-",StringComparison.Ordinal))Directory.Delete(root,true);
+            }
+        }
+    }
+}

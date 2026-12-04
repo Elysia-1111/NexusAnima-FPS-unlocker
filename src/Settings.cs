@@ -1,6 +1,8 @@
 using System;
 using System.Diagnostics;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.Serialization;
 using Microsoft.Win32;
 
@@ -10,6 +12,9 @@ namespace NexusAnima240
     {
         [DataMember] public string GamePath="";
         [DataMember] public int FrameRate=240;
+        [DataMember] public string SelectedGameId="";
+        [DataMember] public Dictionary<string,string> GamePaths=new Dictionary<string,string>();
+        internal GameProfile SelectedGame { get { return Profile.All.FirstOrDefault(p=>p.Id==SelectedGameId) ?? Profile.All[0]; } }
         internal static string FilePath { get { return Path.Combine(Files.DataDir,"settings.json"); } }
         internal static AppSettings Load()
         {
@@ -18,14 +23,61 @@ namespace NexusAnima240
                 if (File.Exists(FilePath))
                 {
                     var value=Files.Load<AppSettings>(FilePath);
-                    if (value.FrameRate<1 || value.FrameRate>Profile.MaxFps) value.FrameRate=240;
+                    value.Normalize();
                     return value;
                 }
             }
             catch (Exception e) { Files.Log("Settings load: "+e.Message); }
-            return new AppSettings();
+            var fresh=new AppSettings();fresh.Normalize();return fresh;
         }
-        internal void Save() { Files.Save(FilePath,this); }
+        private void Normalize()
+        {
+            if(FrameRate<1 || FrameRate>Profile.MaxFps)FrameRate=240;
+            if(GamePaths==null)GamePaths=new Dictionary<string,string>();
+            foreach(var game in Profile.All)
+            {
+                string path;
+                if(GamePaths.TryGetValue(game.Id,out path) && Profile.ForExecutable(path)!=game)GamePaths.Remove(game.Id);
+            }
+            // Keep the old single path, even if that installation is temporarily unavailable.
+            var legacy=Profile.ForExecutable(GamePath);
+            if(legacy!=null && !GamePaths.ContainsKey(legacy.Id))GamePaths[legacy.Id]=GamePath;
+            if(!Profile.All.Any(p=>p.Id==SelectedGameId))
+            {
+                if(legacy!=null)SelectedGameId=legacy.Id;
+                else
+                {
+                    string detected=GameLocator.Detect();
+                    var game=Profile.ForExecutable(detected) ?? Profile.All[0];
+                    SelectedGameId=game.Id;
+                    if(detected!=null && !GamePaths.ContainsKey(game.Id))GamePaths[game.Id]=detected;
+                }
+            }
+            string saved;GamePath=GamePaths.TryGetValue(SelectedGameId,out saved)?saved:"";
+        }
+        private void RememberPath()
+        {
+            if(Profile.ForExecutable(GamePath)==SelectedGame)GamePaths[SelectedGame.Id]=GamePath;
+        }
+        internal void SelectGame(GameProfile game)
+        {
+            if(game==null || !Profile.All.Contains(game))throw new ArgumentException("不支持的游戏。");
+            RememberPath();SelectedGameId=game.Id;
+            string saved;GamePath=GamePaths.TryGetValue(game.Id,out saved)?saved:"";
+            ResolveSelectedPath();
+        }
+        internal bool ResolveSelectedPath()
+        {
+            string found=GameLocator.Resolve(GamePath,SelectedGame);
+            if(found!=null){GamePath=found;RememberPath();}
+            return GameLocator.IsGame(GamePath,SelectedGame);
+        }
+        internal void SetGamePath(string path)
+        {
+            if(!GameLocator.IsGame(path,SelectedGame))throw new ArgumentException("请选择"+SelectedGame.Name+"的 "+SelectedGame.ExeName+"。");
+            GamePath=Path.GetFullPath(path);RememberPath();
+        }
+        internal void Save() { RememberPath();Files.Save(FilePath,this); }
     }
 
     internal static class GameLocator
@@ -35,11 +87,13 @@ namespace NexusAnima240
             try { return Profile.ForExecutable(path)!=null && File.Exists(path) && File.Exists(Path.Combine(Path.GetDirectoryName(path),"UnityPlayer.dll")); }
             catch { return false; }
         }
+        internal static bool IsGame(string path,GameProfile game)
+        {return game!=null && Profile.ForExecutable(path)==game && IsGame(path);}
         private static string InFolder(string folder,GameProfile game)
         {
             if (String.IsNullOrWhiteSpace(folder)) return null;
             foreach (string relative in new[] {game.ExeName,Path.Combine(game.ProcessName+" Game",game.ExeName),Path.Combine("games",game.ProcessName+" Game",game.ExeName)})
-            { string path=Path.Combine(folder,relative); if (IsGame(path)) return path; }
+            { string path=Path.Combine(folder,relative); if (IsGame(path,game)) return path; }
             return null;
         }
         internal static string Detect()
@@ -61,10 +115,22 @@ namespace NexusAnima240
             foreach(var game in Profile.All){string found=DetectInstalled(game);if(found!=null)return found;}
             return null;
         }
+        internal static string Detect(GameProfile game)
+        {
+            if(game==null)return null;
+            Process[] processes=Process.GetProcessesByName(game.ProcessName);
+            try
+            {
+                foreach(var process in processes)
+                {try{string path=Native.ImagePath(process.Id);if(IsGame(path,game))return path;}catch{}}
+            }
+            finally{foreach(var process in processes)process.Dispose();}
+            return DetectInstalled(game);
+        }
         private static string DetectInstalled(GameProfile game)
         {
             foreach(string candidate in game.DefaultPaths)
-            {string path=Environment.ExpandEnvironmentVariables(candidate);if(IsGame(path))return path;}
+            {string path=Environment.ExpandEnvironmentVariables(candidate);if(IsGame(path,game))return path;}
             foreach (string root in new[] {Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)})
                 foreach (string folder in new[] {"Nexus Anima","PetitPlanet Launcher","HoYoPlay","miHoYo Launcher"})
                 { string found=InFolder(Path.Combine(root,folder),game); if (found!=null) return found; }
@@ -91,11 +157,11 @@ namespace NexusAnima240
             }
             return null;
         }
-        internal static string Resolve(string saved)
+        internal static string Resolve(string saved,GameProfile game)
         {
             // Keep a previously chosen, still-valid installation; otherwise auto-detect.
-            if (IsGame(saved)) return saved;
-            return Detect();
+            if (IsGame(saved,game)) return saved;
+            return Detect(game);
         }
     }
 }

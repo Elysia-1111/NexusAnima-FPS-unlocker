@@ -4,7 +4,7 @@
 
 PC games still locked to 60 FPS in 2026? A small tool for raising the frame-rate limit in the Windows versions of **Honkai: Nexus Anima** and **Petit Planet**, developed by **MissPinkElf**.
 
-Set a custom limit of **1–240 FPS** (default: **240**). The tool automatically remembers your last frame rate and game path. After the game starts, it hides in the system tray and maintains your chosen frame rate in the background. Exiting the tool normally restores the game's original frame-rate setting.
+Set a custom limit of **1–240 FPS** (default: **240**) and switch games using the dropdown in the main window. The tool saves each game's path separately and remembers your last selected game and frame rate. The name and icons update to match your selection. After the game starts, it hides in the system tray and maintains your chosen frame rate in the background. Exiting the tool normally restores the game's original frame-rate setting.
 
 > **Before you begin (please read):**
 >
@@ -16,11 +16,11 @@ Set a custom limit of **1–240 FPS** (default: **240**). The tool automatically
 
 1. **Download and extract**
 
-   Open this repository's **[Releases](https://github.com/Elysia-1111/NexusAnima-FPS-unlocker/releases/latest)** page and download the latest attached package, **`NexusAnimaFPS-MissPinkElf-v1.3.zip`**. Extract the entire archive into a separate folder of your choice. It does not need to be inside the game folder.
+   Open this repository's **[Releases](https://github.com/Elysia-1111/NexusAnima-FPS-unlocker/releases/latest)** page and download the latest attached package, **`NexusAnimaFPS-MissPinkElf-v1.3.1.zip`**. Extract the entire archive into a separate folder of your choice. It does not need to be inside the game folder.
 
 2. **Launch the game**
 
-   Run the extracted **`NexusAnimaFPS.exe`**, enter a target frame rate (a whole number from 1 to 240, such as `120`, `144` or `240`), and click **启动游戏 (Launch game)**.
+   Run the extracted **`NexusAnimaFPS.exe`**. In the **游戏 (Game) dropdown**, select **崩坏：因缘精灵 (Honkai: Nexus Anima)** or **星布谷地 (Petit Planet)**. Enter a target frame rate (a whole number from 1 to 240, such as `120`, `144` or `240`), and click **启动游戏 (Launch game)**.
 
    *If Windows asks for administrator permission, click “Yes.” The tool needs this permission to apply the frame-rate setting.*
 
@@ -32,12 +32,12 @@ Set a custom limit of **1–240 FPS** (default: **240**). The tool automatically
 
 If the tool cannot automatically find the game:
 
-1. Click the **gear icon** in the top-right corner of the main window.
-2. Try **自动识别 (Auto-detect)** first. If the game is still not found, click **选择游戏文件 (Select game file)**.
+1. Select the game in the main window's **游戏 (Game) dropdown**, then click the **gear icon** in the top-right corner.
+2. Try **自动识别 (Auto-detect)** first. If the game is still not found, click **选择游戏文件 (Select game file)**. These settings apply only to the currently selected game.
 3. Open the installation folder for the game you want to play. Select **`PetitPlanet.exe`** for Petit Planet, or **`NexusAnima.exe`** for Nexus Anima, usually inside a `PetitPlanet Game` or `NexusAnima Game` folder respectively. **Do not** select a desktop shortcut, the game launcher, or this tool itself.
-4. Once the status at the bottom confirms that the path is ready, close Settings. The path is saved automatically.
+4. Once the status confirms that the path has been detected or saved, close Settings. Each game's path is saved separately, so you do not need to select it again when switching games.
 
-**Switching games:** Exit the game currently being unlocked, then follow the steps above to select the other game's executable. The main window's title and tray icon will change to match. Both games support a limit of 1–240 FPS. The tool unlocks one game at a time.
+**Switching games:** Exit the game currently being unlocked, then choose the other game from the main window's **游戏 (Game) dropdown**. The tool uses that game's saved path. On first selection, it tries to find the game automatically; if it cannot, select the path manually in Settings. The main window's name, window icon and tray icon update together. Both games support a limit of 1–240 FPS. The tool unlocks one game at a time; switching is temporarily disabled during launch and while the game is running.
 
 ## System tray and exiting
 
@@ -67,7 +67,7 @@ Exiting normally restores the original limit automatically. The tool also attemp
 
 ## Updating and removing the tool
 
-- **Update:** Exit the game first, then right-click the tray icon and exit the old tool. Extract the new ZIP into the existing folder and replace the old files. If you use a new folder, you will need to set the game path again. The tool does not update automatically.
+- **Update:** Exit the game first, then right-click the tray icon and exit the old tool. Extract the new ZIP into the existing folder and replace the old files. Keep the existing `data` folder to retain your frame rate and paths. A single game path saved by an older version is automatically assigned to the matching game. If you use a new folder, you will need to set the paths again. The tool does not update automatically.
 - **Remove:** This is a portable app with no uninstaller required. Exit both the game and the tool normally, then delete the tool's entire folder.
 
 ## Reporting problems

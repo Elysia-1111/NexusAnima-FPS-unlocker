@@ -10,10 +10,12 @@ namespace NexusAnima240
 {
     [DataContract] internal sealed class GameProfile
     {
+#pragma warning disable 0649 // Populated by DataContractJsonSerializer from the embedded catalog.
         [DataMember] internal string Id, Name, EnglishName, Version, ExeName, EngineHash, ExeHash;
         [DataMember] internal string[] DefaultPaths, CodeHex;
         [DataMember] internal int FpsRva;
         [DataMember] internal int[] CodeRvas;
+#pragma warning restore 0649
         internal byte[][] Code;
         internal string ProcessName { get { return Path.GetFileNameWithoutExtension(ExeName); } }
 
