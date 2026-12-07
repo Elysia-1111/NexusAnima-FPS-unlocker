@@ -97,6 +97,11 @@ namespace NexusAnima240
         internal IntPtr Handle;
         internal FpsLease Lease;
         internal WorkerBridge Worker;
+        private RegistryFrameSettings registrySettings;
+        internal int Target {get{return registrySettings!=null?registrySettings.Target:Lease.Target;}}
+        internal int OriginalTarget {get{return registrySettings!=null?registrySettings.Original:Lease.Original;}}
+        internal int? RegistryTarget {get{return registrySettings!=null?(int?)registrySettings.Target:null;}}
+        internal int WriteCount {get{return Worker!=null?Worker.Writes:registrySettings!=null?1:0;}}
         internal bool Active;
         internal bool Launched;
         internal bool Restored;
@@ -133,11 +138,25 @@ namespace NexusAnima240
                 s.LockWriter();
                 s.Game=Profile.ForExecutable(gamePath);
                 if(s.Game==null)throw new InvalidOperationException("请选择主界面所选游戏的可执行文件。");
+                if(!s.Game.AcceptsTarget(target))throw new ArgumentOutOfRangeException("target",s.Game.TargetError);
                 Process[] existing=Process.GetProcessesByName(s.Game.ProcessName);
                 int count=existing.Length; foreach (var p in existing) p.Dispose();
                 if (count!=0) throw new InvalidOperationException("请先从游戏内正常退出《"+s.Game.Name+"》，再由本工具启动。当前游戏不会被强制关闭。");
                 s.GamePath=Path.GetFullPath(gamePath);
                 s.Game.CheckFiles(s.GamePath);
+                if(s.Game.UsesRegistry)
+                {
+                    progress("正在保存崩坏3帧率设置…");
+                    s.registrySettings=RegistryFrameSettings.Apply(s.Game,target);
+                    var registryStartup=new Native.StartupInfo();registryStartup.cb=(uint)System.Runtime.InteropServices.Marshal.SizeOf(typeof(Native.StartupInfo));
+                    Native.ProcessInfo registryProcess;
+                    if(!Native.CreateProcess(s.GamePath,new StringBuilder("\""+s.GamePath+"\""),IntPtr.Zero,IntPtr.Zero,false,0,IntPtr.Zero,Path.GetDirectoryName(s.GamePath),ref registryStartup,out registryProcess))
+                        throw Native.Error("启动崩坏3失败");
+                    s.Handle=registryProcess.Process;s.Pid=registryProcess.Pid;s.Launched=true;Native.CloseHandle(registryProcess.Thread);
+                    s.registrySettings.Commit();
+                    Files.Log("Honkai 3 registry settings saved; backup="+s.registrySettings.BackupPath);
+                    return s;
+                }
                 Native.StartupInfo startup=new Native.StartupInfo(); startup.cb=(uint)System.Runtime.InteropServices.Marshal.SizeOf(typeof(Native.StartupInfo));
                 Native.ProcessInfo created;
                 // Prepare the FPS module using the handles returned for this launch,
@@ -188,6 +207,7 @@ namespace NexusAnima240
         {
             if (Active) return;
             if (!Alive) throw new InvalidOperationException("游戏已退出。");
+            if(registrySettings!=null){Active=true;return;}
             Files.Save(Files.JournalPath, new RestoreRecord { Pid=Pid, Created=Created, Original=Lease.Original, Target=Lease.Target, Hash=Game.EngineHash });
             Active = true;
             try { Worker.Start();SynchronizeWorker();Files.Log("Enabled in-process target=" + Lease.Target); }
@@ -214,6 +234,7 @@ namespace NexusAnima240
         {
             if (!Active) return;
             if (!Alive) { Stop(); throw new InvalidOperationException("游戏已退出，已停止解锁。"); }
+            if(registrySettings!=null)return;
             Worker.Tick();SynchronizeWorker();
         }
 
@@ -221,6 +242,11 @@ namespace NexusAnima240
         {
             if (!Active) return RestoreMessage ?? "未启用。";
             Active = false;
+            if(registrySettings!=null)
+            {
+                RestoreMessage="崩坏3帧率设置已保留；原设置备份："+registrySettings.BackupPath;
+                Files.Log(RestoreMessage);return RestoreMessage;
+            }
             try
             {
                 if (Alive)
@@ -252,7 +278,8 @@ namespace NexusAnima240
             if (Active) Stop();
             if (Worker!=null){Worker.Dispose();Worker=null;}
             if (Handle != IntPtr.Zero) { Native.CloseHandle(Handle); Handle = IntPtr.Zero; }
-            if (writerMutex != null) { if (ownsMutex) writerMutex.ReleaseMutex(); writerMutex.Dispose(); writerMutex = null; ownsMutex = false; }
+            try{if(registrySettings!=null){registrySettings.Dispose();registrySettings=null;}}
+            finally{if (writerMutex != null) { if (ownsMutex) writerMutex.ReleaseMutex(); writerMutex.Dispose(); writerMutex = null; ownsMutex = false; }}
         }
     }
 }

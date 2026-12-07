@@ -46,6 +46,7 @@ namespace NexusAnima240
             Files.DataDir=root;Directory.CreateDirectory(root);
             try
             {
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
                 Native.SetProcessDPIAware();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Ui.Initialize();
                 var nexus=Profile.ForExecutable("NexusAnima.exe");var planet=Profile.ForExecutable("PetitPlanet.exe");
                 var paths=new Dictionary<string,string>();
@@ -82,7 +83,19 @@ namespace NexusAnima240
                         Snapshot(form,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,game.Id+"-selection.png"));
                     }
                     selector.SelectedIndex=Array.IndexOf(Profile.All,planet);
-                    Console.WriteLine("PASS: all four games use their own paths, titles and distinct icons.");
+                    Console.WriteLine("PASS: all five games use their own paths, titles and distinct icons.");
+                    var honkai=Profile.ForExecutable("BH3.exe");
+                    selector.SelectedIndex=Array.IndexOf(Profile.All,honkai);
+                    Field<TextBox>(form,"fps").Text="480";
+                    selector.SelectedIndex=Array.IndexOf(Profile.All,nexus);
+                    Check(Field<TextBox>(form,"fps").Text=="137","Honkai 3 frame rate leaked to a capped game");
+                    Check(Field<Label>(form,"fpsHint").Text.Contains("240"),"Other game's cap hint disappeared");
+                    selector.SelectedIndex=Array.IndexOf(Profile.All,honkai);
+                    Check(Field<TextBox>(form,"fps").Text=="480" && Field<Label>(form,"fpsHint").Text.Contains("不设"),"Honkai 3 lost its uncapped frame rate");
+                    Field<TextBox>(form,"fps").Text=Int32.MaxValue.ToString();Snapshot(form,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"honkai-large-fps.png"));
+                    Field<TextBox>(form,"fps").Text="480";Snapshot(form,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"honkai-impact-3rd-selection.png"));
+                    selector.SelectedIndex=Array.IndexOf(Profile.All,planet);
+                    Console.WriteLine("PASS: Honkai 3 retains 480 FPS independently and large positive integers fit the input.");
                     var saved=AppSettings.Load();
                     Check(Profile.All.All(game=>saved.GamePaths[game.Id]==paths[game.Id]),"A game path was lost during the full selection round trip");
                     Check(saved.SelectedGame==planet && saved.GamePaths[nexus.Id]==paths[nexus.Id] && saved.GamePaths[planet.Id]==paths[planet.Id],"Dropdown event did not persist both paths");

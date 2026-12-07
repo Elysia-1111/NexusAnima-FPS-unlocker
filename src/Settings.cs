@@ -14,6 +14,7 @@ namespace NexusAnima240
         [DataMember] public int FrameRate=240;
         [DataMember] public string SelectedGameId="";
         [DataMember] public Dictionary<string,string> GamePaths=new Dictionary<string,string>();
+        [DataMember] public Dictionary<string,int> GameFrameRates=new Dictionary<string,int>();
         internal GameProfile SelectedGame { get { return Profile.All.FirstOrDefault(p=>p.Id==SelectedGameId) ?? Profile.All[0]; } }
         internal static string FilePath { get { return Path.Combine(Files.DataDir,"settings.json"); } }
         internal static AppSettings Load()
@@ -32,7 +33,6 @@ namespace NexusAnima240
         }
         private void Normalize()
         {
-            if(FrameRate<1 || FrameRate>Profile.MaxFps)FrameRate=240;
             if(GamePaths==null)GamePaths=new Dictionary<string,string>();
             foreach(var game in Profile.All)
             {
@@ -54,16 +54,26 @@ namespace NexusAnima240
                 }
             }
             string saved;GamePath=GamePaths.TryGetValue(SelectedGameId,out saved)?saved:"";
+            if(GameFrameRates==null)GameFrameRates=new Dictionary<string,int>();
+            foreach(var game in Profile.All)
+            {
+                int value;
+                if(!GameFrameRates.TryGetValue(game.Id,out value) || !game.AcceptsTarget(value))
+                    GameFrameRates[game.Id]=game.AcceptsTarget(FrameRate)?FrameRate:240;
+            }
+            FrameRate=GameFrameRates[SelectedGame.Id];
         }
         private void RememberPath()
         {
             if(Profile.ForExecutable(GamePath)==SelectedGame)GamePaths[SelectedGame.Id]=GamePath;
+            if(SelectedGame.AcceptsTarget(FrameRate))GameFrameRates[SelectedGame.Id]=FrameRate;
         }
         internal void SelectGame(GameProfile game)
         {
             if(game==null || !Profile.All.Contains(game))throw new ArgumentException("不支持的游戏。");
-            RememberPath();SelectedGameId=game.Id;
+            RememberPath();int previousFps=FrameRate;SelectedGameId=game.Id;
             string saved;GamePath=GamePaths.TryGetValue(game.Id,out saved)?saved:"";
+            int savedFps;FrameRate=GameFrameRates.TryGetValue(game.Id,out savedFps) && game.AcceptsTarget(savedFps)?savedFps:game.AcceptsTarget(previousFps)?previousFps:240;
             ResolveSelectedPath();
         }
         internal bool ResolveSelectedPath()

@@ -1,6 +1,6 @@
 param([Parameter(Mandatory=$true)][string]$ProfilePath,[Parameter(Mandatory=$true)][string]$OutputPath)
 $ErrorActionPreference='Stop'
-$gameProfiles=Get-Content -LiteralPath $ProfilePath -Raw -Encoding UTF8 | ConvertFrom-Json
+$gameProfiles=@(Get-Content -LiteralPath $ProfilePath -Raw -Encoding UTF8 | ConvertFrom-Json | Where-Object {$_.UnlockMode -ne 'registry'})
 $headerLines=New-Object 'System.Collections.Generic.List[string]'
 $headerLines.Add('/* Generated from profiles.json; do not edit. */')
 $headerLines.Add('typedef struct EngineSignature { DWORD rva, length; const BYTE *bytes; } EngineSignature;')

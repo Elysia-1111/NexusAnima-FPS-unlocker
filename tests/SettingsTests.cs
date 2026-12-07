@@ -55,6 +55,12 @@ namespace NexusAnima240
                 Files.Save(AppSettings.FilePath,settings);settings=AppSettings.Load();
                 Check(settings.SelectedGame==planet && settings.GamePath==planetPath,"Stale legacy mirror overrode the new selection");
                 Console.WriteLine("PASS: newer per-game settings take priority over a stale legacy path.");
+                var honkai=Profile.ForExecutable("BH3.exe");
+                settings.SelectGame(honkai);settings.FrameRate=480;settings.Save();
+                settings.SelectGame(nexus);Check(settings.FrameRate==137,"Uncapped FPS leaked into Nexus Anima");settings.Save();
+                settings=AppSettings.Load();settings.SelectGame(honkai);
+                Check(settings.FrameRate==480 && honkai.AcceptsTarget(1000) && !nexus.AcceptsTarget(1000),"Per-game FPS or game-specific limits were not preserved");
+                Console.WriteLine("PASS: Honkai 3 retains 480 FPS across reloads without changing another game's 137 FPS or 240 cap.");
                 return 0;
             }
             catch(Exception e){Console.WriteLine("FAIL: "+e);return 1;}

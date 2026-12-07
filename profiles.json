@@ -106,5 +106,21 @@
       "660f6e0dc537ef030f57c00f5bc90f297424300f2fc1720af30f1035",
       "8b0d7c75ef03660f6ec90f5bc985c07e07660f6ec90f5bc9"
     ]
+  },
+  {
+    "Id": "honkai-impact-3rd",
+    "Name": "崩坏3",
+    "EnglishName": "Honkai Impact 3rd",
+    "Version": "9.2.0",
+    "ExeName": "BH3.exe",
+    "EngineName": "UnityPlayer.dll",
+    "InstallFolder": "Honkai Impact 3rd Game",
+    "UnlockMode": "registry",
+    "RegistryPath": "Software\\miHoYo\\崩坏3",
+    "RegistryValueName": "GENERAL_DATA_V2_PersonalGraphicsSettingV2_h3480068519",
+    "DefaultPaths": [
+      "%ProgramFiles%\\miHoYo Launcher\\games\\Honkai Impact 3rd Game\\BH3.exe",
+      "%ProgramFiles%\\HoYoPlay\\games\\Honkai Impact 3rd Game\\BH3.exe"
+    ]
   }
 ]

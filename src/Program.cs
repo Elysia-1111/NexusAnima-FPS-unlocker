@@ -16,6 +16,7 @@ namespace NexusAnima240
     {
         [DataMember] public string Time;
         [DataMember] public int? MemoryTarget;
+        [DataMember] public int? RegistryTarget;
         [DataMember] public double? MeasuredFps;
         [DataMember] public string State;
     }
@@ -28,6 +29,7 @@ namespace NexusAnima240
         [DataMember] public double? BeforeFps, AfterRestoreFps;
         [DataMember] public List<Sample> Samples = new List<Sample>();
         [DataMember] public bool Finished;
+        [DataMember] public bool RestoreRequired=true;
         [DataMember] public int WorkerWrites;
         [DataMember] public double ObservationSeconds;
     }
@@ -42,10 +44,10 @@ namespace NexusAnima240
             if (i + 1 == args.Length) throw new ArgumentException(key + " 缺少参数。");
             return args[i + 1];
         }
-        internal static int ParseTarget(string[] args)
+        internal static int ParseTarget(string[] args,GameProfile game=null)
         {
             int target = Int32.Parse(Option(args, "--fps", "240"));
-            if (target<1 || target>Profile.MaxFps) throw new ArgumentException("帧率必须是 1–240 之间的整数。");
+            if (game==null ? target<1 || target>Profile.MaxFps : !game.AcceptsTarget(target)) throw new ArgumentException(game==null?"帧率必须是 1–240 之间的整数。":game.TargetError);
             return target;
         }
 
@@ -60,8 +62,11 @@ namespace NexusAnima240
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 Ui.Initialize();
-                int fps=args.Contains("--fps") ? ParseTarget(args) : AppSettings.Load().FrameRate;
-                using (var form=new MainForm(args.Contains("--launch-auto"),fps,Option(args,"--game-id",null)))
+                var settings=AppSettings.Load();string gameId=Option(args,"--game-id",settings.SelectedGame.Id);
+                var selected=Array.Find(Profile.All,p=>p.Id==gameId);
+                if(selected==null)throw new ArgumentException("不支持的游戏。");
+                int? fps=args.Contains("--fps") ? (int?)ParseTarget(args,selected) : null;
+                using (var form=new MainForm(args.Contains("--launch-auto"),fps,gameId))
                 {
                     if (args.Contains("--render-preview")) form.RenderPreview(Option(args,"--render-preview",null));
                     else Application.Run(form);
@@ -80,18 +85,20 @@ namespace NexusAnima240
             var observation = new Stopwatch();
             try
             {
-                report.RequestedTarget = ParseTarget(args);
                 int seconds = Int32.Parse(Option(args, "--seconds", "180"));
                 if (seconds < 1 || seconds > 600) throw new ArgumentException("测试持续时间须为 1–600 秒。");
                 var settings=AppSettings.Load();settings.ResolveSelectedPath();
-                session=Session.Launch(Option(args,"--game-path",settings.GamePath),report.RequestedTarget,Files.Log,delegate { return false; });
+                string gamePath=Option(args,"--game-path",settings.GamePath);var game=Profile.ForExecutable(gamePath);
+                report.RequestedTarget=ParseTarget(args,game);
+                session=Session.Launch(gamePath,report.RequestedTarget,Files.Log,delegate { return false; });
+                report.RestoreRequired=!session.Game.UsesRegistry;if(!report.RestoreRequired)report.Mode="launch-run-registry";
                 report.EngineHash=session.Game.EngineHash;report.GameName=session.Game.Name;report.GameVersion=session.Game.Version;
                 report.ProcessId=session.Pid;
                 Thread.Sleep(2500);
                 report.BeforeFps=Rtss.ReadFps(session.Pid);
                 report.VerifiedProfile = true;
-                report.OriginalTarget = session.Lease.Original;
-                session.Start(); report.Applied = session.ConfirmedTarget.HasValue;
+                report.OriginalTarget = session.OriginalTarget;
+                session.Start(); report.Applied = session.ConfirmedTarget.HasValue || session.RegistryTarget.HasValue;
                 observation.Start();
                 long nextSample = 0, nextSave = 0;
                 while (observation.Elapsed.TotalSeconds < seconds)
@@ -100,13 +107,13 @@ namespace NexusAnima240
                     if (session.ConfirmedTarget.HasValue) report.Applied = true;
                     if (observation.ElapsedMilliseconds >= nextSample)
                     {
-                        report.Samples.Add(new Sample { Time=DateTimeOffset.Now.ToString("o"), MemoryTarget=session.ConfirmedTarget, MeasuredFps=Rtss.ReadFps(session.Pid), State="active" });
+                        report.Samples.Add(new Sample { Time=DateTimeOffset.Now.ToString("o"), MemoryTarget=session.ConfirmedTarget, RegistryTarget=session.RegistryTarget, MeasuredFps=Rtss.ReadFps(session.Pid), State="active" });
                         nextSample = observation.ElapsedMilliseconds + 1000;
                     }
                     if (observation.ElapsedMilliseconds >= nextSave)
                     {
                         report.ObservationSeconds=observation.Elapsed.TotalSeconds;
-                        report.WorkerWrites=session.Worker.Writes;
+                        report.WorkerWrites=session.WriteCount;
                         Files.Save(reportPath,report); nextSave=observation.ElapsedMilliseconds+5000;
                     }
                     Thread.Sleep(100);
@@ -121,13 +128,13 @@ namespace NexusAnima240
                     try
                     {
                         if (session.Active) { report.RestoreMessage=session.Stop(); report.Restored=session.Restored; }
-                        if (session.Lease!=null) report.OriginalTarget=session.Lease.Original;
+                        report.OriginalTarget=session.OriginalTarget;
                         if (session.Alive && report.Restored && session.Worker!=null) report.AfterRestoreTarget=session.Worker.Current;
                     }
                     catch(Exception e) { report.Error=(report.Error==null ? "" : report.Error+"; ")+"结束验证时："+e.Message; Files.Log(e.ToString()); }
                     finally
                     {
-                        if(session.Worker!=null)report.WorkerWrites=session.Worker.Writes;
+                        report.WorkerWrites=session.WriteCount;
                         session.Dispose();
                     }
                     if (report.Applied) { Thread.Sleep(3500); report.AfterRestoreFps=Rtss.ReadFps(report.ProcessId); }
@@ -135,7 +142,7 @@ namespace NexusAnima240
                 report.ObservationSeconds=observation.Elapsed.TotalSeconds; report.Finished=true;
                 Files.Save(reportPath, report);
             }
-            return report.Error == null && (!report.Applied || report.Restored) ? 0 : 1;
+            return report.Error == null && (!report.RestoreRequired || !report.Applied || report.Restored) ? 0 : 1;
         }
     }
 
@@ -149,6 +156,13 @@ namespace NexusAnima240
             {
                 foreach(var game in Profile.All)
                 {
+                    if(game.UsesRegistry)
+                    {
+                        foreach(int target in new[]{1,240,300,360,1000,Int32.MaxValue})
+                            if(!game.AcceptsTarget(target) || Program.ParseTarget(new[]{"--fps",target.ToString()},game)!=target)throw new Exception("Honkai 3 positive frame rate rejected");
+                        if(game.AcceptsTarget(0) || game.AcceptsTarget(-1))throw new Exception("Invalid registry frame rate accepted");
+                        results.Add("PASS: Honkai 3 accepts positive integers above 240 without changing the other games' limits.");continue;
+                    }
                     foreach (int index in Enumerable.Range(0,game.Code.Length))
                     {
                         game.CheckBytes(index,game.Code[index]);
