@@ -14,13 +14,54 @@ namespace NexusAnima240
     internal static class Ui
     {
         internal static float Scale=1;
-        internal static readonly Color Background=Color.FromArgb(30,32,52);
-        internal static readonly Color Panel=Color.FromArgb(40,44,66);
-        internal static readonly Color Text=Color.FromArgb(242,249,250);
-        internal static readonly Color Muted=Color.FromArgb(158,173,190);
-        internal static readonly Color Mint=Color.FromArgb(116,228,194);
-        internal static readonly Color Blue=Color.FromArgb(145,178,243);
-        internal static readonly Color Line=Color.FromArgb(63,77,94);
+        internal static readonly Color Background=Color.White;
+        internal static readonly Color Panel=Color.White;
+        internal static readonly Color Subtle=Color.FromArgb(245,247,246);
+        internal static readonly Color Text=Color.FromArgb(32,38,37);
+        internal static readonly Color Muted=Color.FromArgb(102,113,110);
+        internal static readonly Color Mint=Color.FromArgb(8,123,105);
+        internal static readonly Color Hover=Color.FromArgb(237,246,243);
+        internal static readonly Color Line=Color.FromArgb(220,227,224);
+        internal static readonly Color Outline=Color.FromArgb(167,183,177);
+        internal static readonly Color Error=Color.FromArgb(180,54,49);
+        internal const TextFormatFlags CaptionFlags=TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix;
+        private static readonly Dictionary<string,Bitmap> GameImages=new Dictionary<string,Bitmap>();
+        internal static void DrawGameIcon(Graphics g,GameProfile game,Rectangle bounds)
+        {
+            string key=game.Id+"-"+bounds.Width;
+            Bitmap image;
+            if(!GameImages.TryGetValue(key,out image))
+            {
+                // Cache each displayed icon size with the same soft corner treatment.
+                image=new Bitmap(bounds.Width,bounds.Height,PixelFormat.Format32bppPArgb);
+                using(var source=IconFor(game).ToBitmap())
+                using(var scaled=new Bitmap(bounds.Width,bounds.Height,PixelFormat.Format32bppPArgb))
+                using(var resampler=Graphics.FromImage(scaled))
+                using(var target=Graphics.FromImage(image))
+                {
+                    resampler.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                    resampler.PixelOffsetMode=PixelOffsetMode.HighQuality;
+                    resampler.DrawImage(source,new Rectangle(Point.Empty,bounds.Size));
+                    target.SmoothingMode=SmoothingMode.AntiAlias;
+                    using(var brush=new TextureBrush(scaled,WrapMode.Clamp))
+                    using(var shape=Rounded(new RectangleF(0,0,bounds.Width,bounds.Height),bounds.Width*.21f))
+                        target.FillPath(brush,shape);
+                }
+                GameImages.Add(key,image);
+            }
+            g.DrawImageUnscaled(image,bounds.Location);
+        }
+        internal static void Surface(Graphics g,Rectangle rect,int radius,Color fill,Color border)
+        {
+            var saved=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;
+            float stroke=Math.Max(1,Scale*.85f);
+            using(var path=Rounded(new RectangleF(rect.X+stroke/2,rect.Y+stroke/2,rect.Width-stroke,rect.Height-stroke),S(radius)))
+            {
+                if(!fill.IsEmpty)using(var brush=new SolidBrush(fill))g.FillPath(brush,path);
+                if(!border.IsEmpty)using(var pen=new Pen(border,stroke))g.DrawPath(pen,path);
+            }
+            g.Restore(saved);
+        }
         internal static Icon GameIcon;
         private static readonly Dictionary<string,Icon> GameIcons=new Dictionary<string,Icon>();
         internal static Icon IconFor(GameProfile game)
@@ -37,7 +78,7 @@ namespace NexusAnima240
         }
         internal static int S(float size) { return (int)Math.Round(size*Scale); }
         internal static Font Font(float size,bool bold=false) { return new Font("Microsoft YaHei UI",size*Scale,bold ? FontStyle.Bold : FontStyle.Regular,GraphicsUnit.Pixel); }
-        internal static Font NumberFont(float size) { return new Font("Segoe UI",size*Scale,FontStyle.Regular,GraphicsUnit.Pixel); }
+        internal static Font NumberFont(float size) { return new Font("Segoe UI Semibold",size*Scale,FontStyle.Regular,GraphicsUnit.Pixel); }
         internal static Rectangle Rect(int x,int y,int w,int h) { return new Rectangle(S(x),S(y),S(w),S(h)); }
         internal static GraphicsPath Rounded(RectangleF bounds,float radius)
         {
@@ -47,69 +88,12 @@ namespace NexusAnima240
         }
         internal static void StyleWindow(Form form)
         {
-            try { int dark=1,corner=2,border=ColorTranslator.ToWin32(Line); DwmSetWindowAttribute(form.Handle,20,ref dark,4); DwmSetWindowAttribute(form.Handle,33,ref corner,4); DwmSetWindowAttribute(form.Handle,34,ref border,4); } catch { }
+            try { int dark=0,corner=2,border=ColorTranslator.ToWin32(Line); DwmSetWindowAttribute(form.Handle,20,ref dark,4); DwmSetWindowAttribute(form.Handle,33,ref corner,4); DwmSetWindowAttribute(form.Handle,34,ref border,4); } catch { }
         }
         internal static Label Label(string text,int x,int y,int w,int h,float size,Color color,bool bold=false)
-        { return new Label {Text=text,Bounds=Rect(x,y,w,h),Font=Font(size,bold),ForeColor=color,BackColor=Color.Transparent}; }
+        { return new Label {Text=text,Bounds=Rect(x,y,w,h),Font=Font(size,bold),ForeColor=color,BackColor=Color.Transparent,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true,UseMnemonic=false}; }
         internal static bool HasGame(string path)
         { var game=Profile.ForExecutable(path);if(game==null)return false;var processes=Process.GetProcessesByName(game.ProcessName);bool present=processes.Length!=0;foreach(var p in processes)p.Dispose();return present; }
-    }
-
-    internal sealed class SoftButton : Button
-    {
-        internal bool Primary;
-        private bool hovered;
-        internal SoftButton(string text,Rectangle bounds,bool primary)
-        {
-            Text=text; Bounds=bounds; Primary=primary; FlatStyle=FlatStyle.Flat;
-            FlatAppearance.BorderSize=0; Font=Ui.Font(primary ? 17 : 13,true); Cursor=Cursors.Hand;
-            SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);
-        }
-        protected override void OnMouseEnter(EventArgs e) { hovered=true;Invalidate();base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { hovered=false;Invalidate();base.OnMouseLeave(e); }
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
-            using(var background=new SolidBrush(Parent.BackColor))g.FillRectangle(background,ClientRectangle);
-            var rect=new RectangleF(1,1,Width-2,Height-2);
-            using(var shape=Ui.Rounded(rect,Ui.S(Primary ? 16 : 12)))
-            {
-                if(Primary && Enabled)
-                { using(var brush=new LinearGradientBrush(rect,hovered ? Color.FromArgb(147,240,214) : Ui.Mint,hovered ? Color.FromArgb(169,196,255) : Ui.Blue,15f))g.FillPath(brush,shape); }
-                else
-                { using(var brush=new SolidBrush(hovered && Enabled ? Color.FromArgb(53,63,83) : Ui.Panel))g.FillPath(brush,shape); using(var pen=new Pen(Ui.Line))g.DrawPath(pen,shape); }
-            }
-            Color foreground=Primary && Enabled ? Color.FromArgb(25,48,57) : Enabled ? Ui.Text : Ui.Muted;
-            TextRenderer.DrawText(g,Text,Font,ClientRectangle,foreground,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
-            if(Focused && Enabled) { using(var pen=new Pen(Color.FromArgb(150,255,255,255),Ui.S(1)))using(var focus=Ui.Rounded(new RectangleF(Ui.S(4),Ui.S(4),Width-Ui.S(8),Height-Ui.S(8)),Ui.S(12)))g.DrawPath(pen,focus); }
-        }
-    }
-
-    internal sealed class IconButton : Button
-    {
-        private readonly string kind;
-        private bool hover;
-        internal IconButton(string type,Rectangle bounds)
-        {
-            kind=type;Bounds=bounds;FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;Cursor=Cursors.Hand;TabStop=true;
-            AccessibleName=type=="settings" ? "设置" : type=="close" ? "关闭" : "最小化";
-            SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);
-        }
-        protected override void OnMouseEnter(EventArgs e){hover=true;Invalidate();base.OnMouseEnter(e);}
-        protected override void OnMouseLeave(EventArgs e){hover=false;Invalidate();base.OnMouseLeave(e);}
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(Parent.BackColor);
-            if(hover)using(var brush=new SolidBrush(Ui.Panel))using(var r=Ui.Rounded(new RectangleF(0,0,Width-1,Height-1),Ui.S(10)))g.FillPath(brush,r);
-            g.TranslateTransform(Width/2f,Height/2f);g.ScaleTransform(Ui.Scale,Ui.Scale);
-            using(var pen=new Pen(Enabled ? (hover ? Ui.Text : Ui.Muted) : Ui.Line,1.6f))
-            {
-                pen.StartCap=pen.EndCap=LineCap.Round;
-                if(kind=="close"){g.DrawLine(pen,-4,-4,4,4);g.DrawLine(pen,4,-4,-4,4);}
-                else if(kind=="minimize")g.DrawLine(pen,-5,3,5,3);
-                else {g.DrawEllipse(pen,-5,-5,10,10);g.DrawEllipse(pen,-1.5f,-1.5f,3,3);for(int i=0;i<8;i++){double a=i*Math.PI/4;g.DrawLine(pen,(float)Math.Cos(a)*5,(float)Math.Sin(a)*5,(float)Math.Cos(a)*7,(float)Math.Sin(a)*7);}}
-            }
-        }
     }
 
     internal class ModernForm : Form
@@ -133,45 +117,7 @@ namespace NexusAnima240
             if(message.Msg==0x84 && message.Result.ToInt32()==1)
             {
                 long pos=message.LParam.ToInt64();var point=PointToClient(new Point((short)(pos&0xffff),(short)((pos>>16)&0xffff)));
-                if(point.Y<Ui.S(82) && GetChildAtPoint(point)==null)message.Result=new IntPtr(2);
-            }
-        }
-    }
-
-    internal sealed class GameSelector : ComboBox
-    {
-        internal GameSelector(Rectangle bounds)
-        {
-            Bounds=bounds;DropDownStyle=ComboBoxStyle.DropDownList;DrawMode=DrawMode.OwnerDrawFixed;
-            FlatStyle=FlatStyle.Flat;BackColor=Ui.Panel;ForeColor=Ui.Text;Font=Ui.Font(14,true);
-            ItemHeight=Ui.S(28);IntegralHeight=true;MaxDropDownItems=4;Cursor=Cursors.Hand;
-            AccessibleName="选择游戏";
-        }
-        protected override void OnDrawItem(DrawItemEventArgs e)
-        {
-            if(e.Index<0)return;
-            bool selected=(e.State&DrawItemState.Selected)!=0;
-            bool closed=(e.State&DrawItemState.ComboBoxEdit)!=0;
-            using(var brush=new SolidBrush(selected && !closed ? Color.FromArgb(52,77,83) : Ui.Panel))e.Graphics.FillRectangle(brush,e.Bounds);
-            var bounds=e.Bounds;bounds.X+=Ui.S(9);bounds.Width-=Ui.S(14);
-            TextRenderer.DrawText(e.Graphics,Items[e.Index].ToString(),Font,bounds,Enabled ? Ui.Text : Ui.Muted,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
-        }
-        protected override void WndProc(ref Message message)
-        {
-            base.WndProc(ref message);
-            bool paint=message.Msg==0x000f,print=message.Msg==0x0317 || message.Msg==0x0318;
-            if(!IsHandleCreated || IsDisposed || (!paint && !print) || (print && message.WParam==IntPtr.Zero))return;
-            using(var graphics=paint?Graphics.FromHwnd(Handle):Graphics.FromHdc(message.WParam))
-            {
-                // Preserve the native combo's keyboard/accessibility behavior while
-                // matching its border and arrow to the surrounding dark panel.
-                using(var background=new SolidBrush(Ui.Panel))graphics.FillRectangle(background,new Rectangle(Width-Ui.S(29),0,Ui.S(29),Height));
-                using(var border=new Pen(Ui.Panel,Ui.S(2)))graphics.DrawRectangle(border,0,0,Width-1,Height-1);
-                graphics.SmoothingMode=SmoothingMode.AntiAlias;
-                float x=Width-Ui.S(15),y=Height/2f;
-                using(var arrow=new Pen(Enabled?Ui.Mint:Ui.Muted,Ui.S(1.5f)))
-                    graphics.DrawLines(arrow,new[]{new PointF(x-Ui.S(4),y-Ui.S(2)),new PointF(x,y+Ui.S(2)),new PointF(x+Ui.S(4),y-Ui.S(2))});
-                if(Focused)using(var focus=new Pen(Ui.Line))graphics.DrawLine(focus,Ui.S(8),Height-2,Width-Ui.S(33),Height-2);
+                if(point.Y<Ui.S(52) && (GetChildAtPoint(point)==null || GetChildAtPoint(point) is Label))message.Result=new IntPtr(2);
             }
         }
     }
@@ -185,8 +131,7 @@ namespace NexusAnima240
         private readonly IconButton closeButton;
         private readonly Label fpsHint;
         private readonly Label status;
-        private readonly Label gameTitle;
-        private readonly PictureBox gamePicture;
+        private readonly Label suffix;
         private readonly GameSelector gameSelector;
         private Icon selectedGameIcon;
         private readonly System.Windows.Forms.Timer timer;
@@ -199,7 +144,7 @@ namespace NexusAnima240
         private readonly bool autoStart;
         private readonly ToolTip tips=new ToolTip();
 
-        internal MainForm(bool auto,int? initialFps,string gameId=null) : base(520,474)
+        internal MainForm(bool auto,int? initialFps,string gameId=null) : base(416,366)
         {
             autoStart=auto;settings=AppSettings.Load();
             if(gameId!=null)
@@ -210,28 +155,39 @@ namespace NexusAnima240
             }
             settings.ResolveSelectedPath();
             if(initialFps.HasValue){if(!settings.SelectedGame.AcceptsTarget(initialFps.Value))throw new ArgumentOutOfRangeException("initialFps",settings.SelectedGame.TargetError);settings.FrameRate=initialFps.Value;}
-            gamePicture=new PictureBox {Bounds=Ui.Rect(28,27,46,46),SizeMode=PictureBoxSizeMode.Zoom,BackColor=Color.Transparent};Controls.Add(gamePicture);
-            gameTitle=Ui.Label("游戏",87,25,285,32,22,Ui.Text,true);Controls.Add(gameTitle);
-            Controls.Add(Ui.Label("FPS解锁工具",89,60,200,22,12,Ui.Muted));
-            settingsButton=new IconButton("settings",Ui.Rect(383,27,32,32));Controls.Add(settingsButton);
-            var minimize=new IconButton("minimize",Ui.Rect(421,27,32,32));Controls.Add(minimize);
-            closeButton=new IconButton("close",Ui.Rect(459,27,32,32));Controls.Add(closeButton);
-            tips.SetToolTip(settingsButton,"设置");tips.SetToolTip(minimize,"收起到系统托盘");
+            var title=Ui.Label("FPS 解锁工具",50,9,194,34,15,Ui.Text,true);
+            Controls.Add(title);
+            settingsButton=new IconButton("settings",Ui.Rect(289,9,34,34)){TabIndex=3};Controls.Add(settingsButton);
+            var minimize=new IconButton("minimize",Ui.Rect(333,9,34,34)){TabIndex=4};Controls.Add(minimize);
+            closeButton=new IconButton("close",Ui.Rect(371,9,34,34)){TabIndex=5};Controls.Add(closeButton);
+            tips.SetToolTip(settingsButton,"设置游戏路径");tips.SetToolTip(minimize,"最小化到托盘");
             settingsButton.Click+=delegate {ShowSettings();};minimize.Click+=delegate {HideToTray();};closeButton.Click+=delegate {Close();};
-            var gameLabel=Ui.Label("游戏",49,118,55,23,13,Ui.Muted);gameLabel.BackColor=Ui.Panel;Controls.Add(gameLabel);
-            gameSelector=new GameSelector(Ui.Rect(117,110,359,34)){TabIndex=0};
-            foreach(var game in Profile.All)gameSelector.Items.Add(game.Name);
+
+            gameSelector=new GameSelector(Ui.Rect(24,71,368,58)){TabIndex=0};
             gameSelector.SelectedIndex=Array.IndexOf(Profile.All,settings.SelectedGame);Controls.Add(gameSelector);
-            tips.SetToolTip(gameSelector,"切换游戏 · 分别记住游戏路径");
-            var caption=Ui.Label("目标帧率",49,191,130,22,13,Ui.Muted);caption.BackColor=Ui.Panel;Controls.Add(caption);
-            fps=new TextBox {AccessibleName="目标帧率",Bounds=Ui.Rect(100,215,225,79),Text=settings.FrameRate.ToString(),TextAlign=HorizontalAlignment.Center,Font=Ui.NumberFont(61),BorderStyle=BorderStyle.None,BackColor=Ui.Panel,ForeColor=Ui.Text,MaxLength=10,TabIndex=1};Controls.Add(fps);
-            var suffix=Ui.Label("FPS",329,248,80,28,18,Ui.Mint);suffix.BackColor=Ui.Panel;Controls.Add(suffix);
-            fpsHint=Ui.Label(settings.SelectedGame.TargetHint,49,302,300,20,11,Ui.Muted);fpsHint.BackColor=Ui.Panel;Controls.Add(fpsHint);
+            tips.SetToolTip(gameSelector,"切换游戏");
+
+            fps=new FrameRateBox {AccessibleName="目标帧率",Text=settings.FrameRate.ToString(),TextAlign=HorizontalAlignment.Center,
+                Font=Ui.NumberFont(62),BorderStyle=BorderStyle.None,BackColor=Ui.Panel,ForeColor=Ui.Text,MaxLength=10,TabIndex=1};
+            Controls.Add(fps);
+            suffix=new Label {Text="FPS",Size=Ui.Rect(0,0,54,28).Size,TextAlign=ContentAlignment.MiddleLeft,
+                Font=Ui.NumberFont(17),ForeColor=Ui.Muted,Cursor=Cursors.IBeam};
+            Controls.Add(suffix);
+            fpsHint=Ui.Label(settings.SelectedGame.TargetHint,24,221,368,24,13,Ui.Muted);
+            fpsHint.TextAlign=ContentAlignment.MiddleCenter;fpsHint.Cursor=Cursors.IBeam;Controls.Add(fpsHint);
+            fpsHint.Click+=delegate {FocusInput();};
             fps.KeyPress+=delegate(object sender,KeyPressEventArgs e){if(!Char.IsControl(e.KeyChar)&&!Char.IsDigit(e.KeyChar))e.Handled=true;};
-            fps.TextChanged+=delegate {invalid=false;FitFrameRate();Invalidate();};FitFrameRate();
-            start=new SoftButton("启动游戏",Ui.Rect(28,356,464,57),true){TabIndex=2};Controls.Add(start);
+            fps.GotFocus+=delegate {Invalidate();};fps.LostFocus+=delegate {Invalidate();};
+            fps.TextChanged+=delegate
+            {
+                if(invalid){invalid=false;fpsHint.Text=settings.SelectedGame.TargetHint;fpsHint.ForeColor=Ui.Muted;}
+                FitFrameRate();Invalidate();
+            };
+            suffix.Click+=delegate {FocusInput();};
+            FitFrameRate();
+            start=new SoftButton("启动游戏",Ui.Rect(24,268,368,48),true,"play"){TabIndex=2};Controls.Add(start);
             start.Click+=delegate {StartGame();};AcceptButton=start;
-            status=Ui.Label("",28,433,464,23,11,Ui.Muted);
+            status=Ui.Label("",20,326,376,24,12,Ui.Muted);
             status.TextAlign=ContentAlignment.MiddleCenter;Controls.Add(status);
             trayMenu=TrayMenuAppearance.Create(ShowFromTray,Close);
             trayIcon=new NotifyIcon {Icon=Ui.GameIcon ?? SystemIcons.Application,Text=Text,ContextMenuStrip=trayMenu,Visible=false};
@@ -257,19 +213,22 @@ namespace NexusAnima240
         private void RefreshGameIdentity()
         {
             var game=settings.SelectedGame;
-            fpsHint.Text=game.TargetHint;
+            fpsHint.Text=invalid?game.TargetError:game.TargetHint;fpsHint.ForeColor=invalid?Ui.Error:Ui.Muted;
             tips.SetToolTip(closeButton,game.UsesRegistry?"退出工具 · 保留崩坏3帧率设置":"关闭并恢复游戏帧率");
-            gameTitle.Text=game.Name;
-            Text=gameTitle.Text+" FPS解锁工具";
+            Text=game.Name+" FPS解锁工具";
             Icon next=(Icon)Ui.IconFor(game).Clone();
             var previous=selectedGameIcon;selectedGameIcon=next;Icon=next;trayIcon.Icon=next;trayIcon.Text=Text;
-            var previousImage=gamePicture.Image;gamePicture.Image=next.ToBitmap();
-            if(previousImage!=null)previousImage.Dispose();if(previous!=null)previous.Dispose();
+            if(previous!=null)previous.Dispose();
+        }
+        private void SetStatus(string message,bool error=false,string detail=null)
+        {
+            status.Text=message;status.ForeColor=error?Ui.Error:Ui.Muted;
+            tips.SetToolTip(status,detail);
         }
         private void UpdatePathStatus()
         {
-            status.Text=GameLocator.IsGame(settings.GamePath,settings.SelectedGame) ? "游戏路径已就绪 · 启动后自动收起到托盘" : "未找到"+settings.SelectedGame.Name+" · 请在设置中选择路径";
-            tips.SetToolTip(status,null);
+            bool ready=GameLocator.IsGame(settings.GamePath,settings.SelectedGame);
+            SetStatus(ready?"启动后自动收起到托盘":"未找到游戏，请在设置中选择 "+settings.SelectedGame.ExeName,!ready);
         }
         private void SwitchGame()
         {
@@ -277,16 +236,42 @@ namespace NexusAnima240
             try
             {
                 int value;if(Int32.TryParse(fps.Text,out value)&&settings.SelectedGame.AcceptsTarget(value))settings.FrameRate=value;
-                settings.SelectGame(Profile.All[gameSelector.SelectedIndex]);fps.Text=settings.FrameRate.ToString();
-                RefreshGameIdentity();UpdatePathStatus();settings.Save();
+                settings.SelectGame(Profile.All[gameSelector.SelectedIndex]);invalid=false;fps.Text=settings.FrameRate.ToString();
+                RefreshGameIdentity();UpdatePathStatus();Invalidate();settings.Save();
             }
-            catch(Exception e){status.Text="切换未完成 · 将鼠标移至此处查看原因";tips.SetToolTip(status,e.Message);Files.Log(e.ToString());}
+            catch(Exception e){SetStatus("切换失败，请悬停查看原因",true,e.Message);Files.Log(e.ToString());}
         }
         private void FitFrameRate()
         {
-            int size=fps.Text.Length<=4?61:fps.Text.Length<=6?43:31;
-            if(Math.Abs(fps.Font.Size-size*Ui.Scale)<0.01f)return;
-            var previous=fps.Font;fps.Font=Ui.NumberFont(size);previous.Dispose();
+            int length=fps.Text.Length;
+            int size=length<=6?62:length<=8?52:43;
+            if(Math.Abs(fps.Font.Size-size*Ui.Scale)>.01f)
+            {
+                var previous=fps.Font;fps.Font=Ui.NumberFont(size);previous.Dispose();
+            }
+            // Centre the number and its unit together. Leave room for the editing caret.
+            string digits=length==0?"0":fps.Text;
+            int textWidth;
+            using(var g=CreateGraphics())textWidth=TextRenderer.MeasureText(g,digits,fps.Font,Size.Empty,Ui.CaptionFlags).Width;
+            int width=Math.Min(Ui.S(296),textWidth+Ui.S(12));
+            int left=(ClientSize.Width-width-Ui.S(39))/2;
+            fps.Width=width;fps.Location=new Point(left,Ui.S(181)-fps.PreferredHeight/2);
+            suffix.Location=new Point(left+width,Ui.S(181+size*.34f-16));
+        }
+        private void FocusInput()
+        {
+            if(fps.ReadOnly)return;
+            fps.Focus();fps.SelectAll();
+        }
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            Cursor=fps!=null && !fps.ReadOnly && Ui.Rect(24,140,368,80).Contains(e.Location)?Cursors.IBeam:Cursors.Default;
+        }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if(e.Button==MouseButtons.Left && Ui.Rect(24,140,368,80).Contains(e.Location))FocusInput();
         }
         private void HideToTray()
         {
@@ -328,7 +313,6 @@ namespace NexusAnima240
                 if(trayIcon!=null){trayIcon.Visible=false;trayIcon.Dispose();}
                 if(trayMenu!=null)trayMenu.Dispose();
                 if(timer!=null)timer.Dispose();
-                if(gamePicture!=null && gamePicture.Image!=null){gamePicture.Image.Dispose();gamePicture.Image=null;}
                 if(selectedGameIcon!=null){selectedGameIcon.Dispose();selectedGameIcon=null;}
                 tips.Dispose();
             }
@@ -336,13 +320,19 @@ namespace NexusAnima240
         }
         protected override void OnPaint(PaintEventArgs e)
         {
-            base.OnPaint(e);var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
-            using(var selector=Ui.Rounded(Ui.Rect(28,104,464,48),Ui.S(13)))
-            {using(var fill=new SolidBrush(Ui.Panel))g.FillPath(fill,selector);using(var pen=new Pen(Ui.Line))g.DrawPath(pen,selector);}
-            var rect=Ui.Rect(28,172,464,163);
-            using(var path=Ui.Rounded(rect,Ui.S(20)))
-            {using(var fill=new SolidBrush(Ui.Panel))g.FillPath(fill,path);using(var pen=new Pen(invalid ? Color.FromArgb(238,164,178) : Ui.Line,Ui.S(1)))g.DrawPath(pen,path);}
-            using(var brush=new LinearGradientBrush(Ui.Rect(48,172,150,2),Ui.Mint,Color.FromArgb(0,Ui.Blue),0f))g.FillRectangle(brush,Ui.Rect(48,172,150,2));
+            base.OnPaint(e);
+            var g=e.Graphics;
+            Glyph.Draw(g,"gauge",Ui.S(32),Ui.S(26),Ui.Mint);
+            using(var p=new Pen(Ui.Line))
+            {
+                g.DrawLine(p,0,Ui.S(52),Width,Ui.S(52));
+                g.DrawLine(p,Ui.S(328),Ui.S(18),Ui.S(328),Ui.S(34));
+            }
+            if(fps!=null && (invalid || (fps.Focused && !fps.ReadOnly)))
+            {
+                using(var p=new Pen(invalid?Ui.Error:Ui.Mint,Ui.S(1.5f)))
+                    g.DrawLine(p,fps.Left,Ui.S(219),suffix.Right-Ui.S(18),Ui.S(219));
+            }
         }
         private void ShowSettings()
         {
@@ -356,11 +346,11 @@ namespace NexusAnima240
             if(starting||session!=null)return;
             int value;
             if(!Int32.TryParse(fps.Text,out value)||!settings.SelectedGame.AcceptsTarget(value))
-            {invalid=true;status.Text=settings.SelectedGame.TargetError;Invalidate();fps.Focus();return;}
+            {invalid=true;fpsHint.ForeColor=Ui.Error;fpsHint.Text=settings.SelectedGame.TargetError;Invalidate();FocusInput();return;}
             settings.ResolveSelectedPath();
             if(!GameLocator.IsGame(settings.GamePath,settings.SelectedGame)){ShowSettings();if(!GameLocator.IsGame(settings.GamePath,settings.SelectedGame))return;}
             RefreshGameIdentity();
-            if(Ui.HasGame(settings.GamePath)){status.Text="请先正常退出"+gameTitle.Text+"，再从这里启动";return;}
+            if(Ui.HasGame(settings.GamePath)){SetStatus("请先退出"+settings.SelectedGame.Name+"，再从这里启动",true);return;}
             try
             {
                 settings.FrameRate=value;settings.Save();
@@ -370,7 +360,7 @@ namespace NexusAnima240
                     Close();return;
                 }
                 starting=true;start.Enabled=false;fps.ReadOnly=true;settingsButton.Enabled=false;gameSelector.Enabled=false;start.Text="正在启动…";
-                session=Session.Launch(settings.GamePath,value,delegate(string message){status.Text="正在等待游戏准备就绪…";Files.Log(message);},delegate {Application.DoEvents();return closing;});
+                session=Session.Launch(settings.GamePath,value,delegate(string message){SetStatus("正在准备游戏…");Files.Log(message);},delegate {Application.DoEvents();return closing;});
                 if(closing){session.Dispose();session=null;return;}
                 session.Start();start.Text="游戏运行中";UpdateSessionStatus();
                 HideToTray();
@@ -383,11 +373,11 @@ namespace NexusAnima240
                 {
                     if(trayIcon.Visible)ShowFromTray();
                     var win32=e as System.ComponentModel.Win32Exception;
-                    status.Text=win32!=null && win32.NativeErrorCode==1223 ? "已取消管理员确认" :
-                        e.Message.Contains("指纹") || e.Message.Contains("版本") || e.Message.Contains("特征") ? "游戏版本不匹配 · 请更新工具后重试" :
-                        e.Message.Contains("拒绝") || (win32!=null && win32.NativeErrorCode==5) ? "游戏访问被拒绝 · 请退出游戏后重试" :
-                        "启动未完成 · 将鼠标移至此处查看原因";
-                    tips.SetToolTip(status,e.Message);start.Text="启动游戏";start.Enabled=true;fps.ReadOnly=false;settingsButton.Enabled=true;gameSelector.Enabled=true;
+                    string reason=win32!=null && win32.NativeErrorCode==1223 ? "已取消管理员确认" :
+                        e.Message.Contains("指纹") || e.Message.Contains("版本") || e.Message.Contains("特征") ? "游戏版本不匹配，请更新工具" :
+                        e.Message.Contains("拒绝") || (win32!=null && win32.NativeErrorCode==5) ? "游戏访问被拒绝，请退出游戏后重试" :
+                        "启动失败，请悬停查看原因";
+                    SetStatus(reason,true,e.Message);start.Text="启动游戏";start.Enabled=true;fps.ReadOnly=false;settingsButton.Enabled=true;gameSelector.Enabled=true;
                 }
             }
             finally{starting=false;}
@@ -397,7 +387,7 @@ namespace NexusAnima240
             if(starting||session==null)return;
             try
             {
-                if(!session.Alive){bool persistent=session.Game.UsesRegistry;session.Stop();session.Dispose();session=null;start.Text="启动游戏";start.Enabled=true;fps.ReadOnly=false;settingsButton.Enabled=true;gameSelector.Enabled=true;status.Text=persistent?"游戏已退出 · 崩坏3帧率设置已保留":"游戏已退出 · 已恢复默认状态";trayIcon.Text=Text;return;}
+                if(!session.Alive){bool persistent=session.Game.UsesRegistry;session.Stop();session.Dispose();session=null;start.Text="启动游戏";start.Enabled=true;fps.ReadOnly=false;settingsButton.Enabled=true;gameSelector.Enabled=true;SetStatus(persistent?"游戏已退出，帧率设置已保留":"游戏已退出");trayIcon.Text=Text;return;}
                 session.Tick();
                 UpdateSessionStatus();
             }
@@ -405,7 +395,7 @@ namespace NexusAnima240
             {
                 Files.Log(e.ToString());string restore=session.Stop();session.Dispose();session=null;
                 start.Text="启动游戏";start.Enabled=true;fps.ReadOnly=false;settingsButton.Enabled=true;gameSelector.Enabled=true;
-                status.Text="解锁已停止 · 将鼠标移至此处查看原因";tips.SetToolTip(status,e.Message+"\n"+restore);
+                SetStatus("解锁已停止，请悬停查看原因",true,e.Message+"\n"+restore);
                 trayIcon.Text=Text;
                 if(trayIcon.Visible)ShowFromTray();
             }
@@ -413,7 +403,7 @@ namespace NexusAnima240
         private void UpdateSessionStatus()
         {
             if(session==null || !session.Active)return;
-            status.Text="目标 "+session.Target+" FPS · "+(session.Game.UsesRegistry?"帧率设置已保存":"关闭工具将恢复游戏设定");
+            status.Text=session.Game.UsesRegistry?"帧率设置已保存":"退出工具后恢复原帧率";
             trayIcon.Text=Text+" · "+session.Target+" FPS";
         }
         internal void RenderPreview(string path)
@@ -430,45 +420,83 @@ namespace NexusAnima240
         private readonly AppSettings settings;
         private readonly TextBox pathText;
         private readonly Label pathStatus;
-        internal SettingsForm(AppSettings value) : base(520,370)
+
+        internal SettingsForm(AppSettings value) : base(416,328)
         {
-            settings=value;Text="设置 · FPS解锁工具";StartPosition=FormStartPosition.CenterParent;ShowInTaskbar=false;
-            Icon=Ui.IconFor(settings.SelectedGame);
-            Controls.Add(Ui.Label("设置",28,27,270,34,23,Ui.Text,true));
-            var close=new IconButton("close",Ui.Rect(459,27,32,32));close.Click+=delegate {Close();};Controls.Add(close);
-            Controls.Add(Ui.Label("游戏路径 · "+settings.SelectedGame.Name,29,90,450,25,14,Ui.Text,true));
-            pathStatus=Ui.Label(GameLocator.IsGame(settings.GamePath,settings.SelectedGame) ? "已识别游戏位置" : "自动识别失败，请手动选择",29,119,450,22,11,Ui.Muted);Controls.Add(pathStatus);
-            pathText=new TextBox {AccessibleName="游戏路径",Text=settings.GamePath??"",Bounds=Ui.Rect(42,156,434,45),Multiline=true,ReadOnly=true,BorderStyle=BorderStyle.None,BackColor=Ui.Panel,ForeColor=Ui.Text,Font=Ui.Font(12),WordWrap=true};Controls.Add(pathText);
-            var auto=new SoftButton("自动识别",Ui.Rect(28,216,223,40),false);Controls.Add(auto);
-            var browse=new SoftButton("选择游戏文件",Ui.Rect(265,216,227,40),false);Controls.Add(browse);
+            settings=value;var game=settings.SelectedGame;
+            Text="设置 · "+game.Name;StartPosition=FormStartPosition.CenterParent;ShowInTaskbar=false;Icon=Ui.IconFor(game);
+            Controls.Add(Ui.Label("设置",24,9,200,34,16,Ui.Text,true));
+            var close=new IconButton("close",Ui.Rect(371,9,34,34)){TabIndex=3};
+            close.Click+=delegate {Close();};Controls.Add(close);CancelButton=close;
+
+            Controls.Add(Ui.Label(game.Name,57,68,166,28,15,Ui.Text,true));
+            pathStatus=Ui.Label("",226,68,166,28,12,Ui.Muted);pathStatus.TextAlign=ContentAlignment.MiddleRight;Controls.Add(pathStatus);
+            bool found=GameLocator.IsGame(settings.GamePath,game);
+            PathStatus(found?"已找到游戏":"未找到游戏",!found);
+            pathText=new TextBox {AccessibleName="游戏路径",Text=settings.GamePath??"",Bounds=Ui.Rect(37,118,342,58),
+                Multiline=true,ReadOnly=true,BorderStyle=BorderStyle.None,BackColor=Ui.Subtle,ForeColor=Ui.Text,
+                Font=Ui.Font(13),WordWrap=true,TabIndex=2,ScrollBars=ScrollBars.None};
+            Controls.Add(pathText);
+            if(String.IsNullOrWhiteSpace(pathText.Text))
+            {
+                pathText.Visible=false;
+                var empty=Ui.Label("请选择安装目录中的 "+game.ExeName,37,125,342,40,13,Ui.Muted);
+                empty.BackColor=Ui.Subtle;Controls.Add(empty);
+                pathText.TextChanged+=delegate {empty.Visible=false;pathText.Visible=true;};
+            }
+            Shown+=delegate {FitPath();};
+            pathText.TextChanged+=delegate {FitPath();};
+            var auto=new SoftButton("自动识别",Ui.Rect(24,201,177,42),false,"detect"){TabIndex=0};Controls.Add(auto);
+            var browse=new SoftButton("选择游戏文件",Ui.Rect(213,201,179,42),false,"folder"){TabIndex=1};Controls.Add(browse);
             auto.Click+=delegate
             {
-                string found=GameLocator.Detect(settings.SelectedGame);
-                if(found==null){pathStatus.Text="未找到游戏，请手动选择游戏本体";return;}
-                SavePath(found,"已自动识别游戏位置");
+                string detected=GameLocator.Detect(game);
+                if(detected==null){PathStatus("请手动选择 "+game.ExeName,true);return;}
+                SavePath(detected,"已找到游戏");
             };
             browse.Click+=delegate
             {
-                var game=settings.SelectedGame;
                 using(var dialog=new OpenFileDialog {Title="选择 "+game.ExeName,Filter=game.Name+" ("+game.ExeName+")|"+game.ExeName,CheckFileExists=true,Multiselect=false})
                 {
                     if(GameLocator.IsGame(settings.GamePath))dialog.InitialDirectory=Path.GetDirectoryName(settings.GamePath);
                     if(dialog.ShowDialog(this)!=DialogResult.OK)return;
-                    if(!GameLocator.IsGame(dialog.FileName,game)){pathStatus.Text="请选择"+game.Name+"的 "+game.ExeName;return;}
-                    SavePath(dialog.FileName,"已保存游戏路径");
+                    if(!GameLocator.IsGame(dialog.FileName,game)){PathStatus("请选择 "+game.ExeName,true);return;}
+                    SavePath(dialog.FileName,"路径已保存");
                 }
             };
-            Controls.Add(Ui.Label("开发者",29,307,120,23,12,Ui.Muted));
-            var developer=Ui.Label("MissPinkElf",250,303,242,29,18,Ui.Mint,true);developer.TextAlign=ContentAlignment.MiddleRight;Controls.Add(developer);
+            Controls.Add(Ui.Label("开发者",24,281,100,26,13,Ui.Muted));
+            var developer=Ui.Label("MissPinkElf",185,281,207,26,14,Ui.Text);developer.TextAlign=ContentAlignment.MiddleRight;Controls.Add(developer);
+        }
+        private void FitPath()
+        {
+            if(!pathText.IsHandleCreated)return;
+            int lines=pathText.GetLineFromCharIndex(pathText.TextLength)+1;
+            var scroll=lines>3?ScrollBars.Vertical:ScrollBars.None;
+            if(pathText.ScrollBars!=scroll)pathText.ScrollBars=scroll;
+            int height=Math.Min(Ui.S(62),Math.Max(1,lines)*pathText.Font.Height+Ui.S(2));
+            pathText.Height=height;
+            pathText.Top=Ui.S(145)-height/2;
+        }
+        private void PathStatus(string text,bool error)
+        {
+            pathStatus.ForeColor=error?Ui.Error:Ui.Mint;pathStatus.Text=text;
         }
         private void SavePath(string path,string message)
-        {try{settings.SetGamePath(path);settings.Save();pathText.Text=settings.GamePath;pathStatus.Text=message+" · "+settings.SelectedGame.Name;}catch(Exception e){pathStatus.Text="路径保存失败";Files.Log(e.Message);}}
+        {
+            try{settings.SetGamePath(path);settings.Save();pathText.Text=settings.GamePath;PathStatus(message,false);}
+            catch(Exception e){PathStatus("路径保存失败",true);Files.Log(e.Message);}
+        }
         protected override void OnPaint(PaintEventArgs e)
         {
-            base.OnPaint(e);e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
-            using(var r=Ui.Rounded(Ui.Rect(28,146,464,60),Ui.S(12)))
-            {using(var b=new SolidBrush(Ui.Panel))e.Graphics.FillPath(b,r);using(var p=new Pen(Ui.Line))e.Graphics.DrawPath(p,r);}
-            using(var p=new Pen(Ui.Line))e.Graphics.DrawLine(p,Ui.S(28),Ui.S(285),Ui.S(492),Ui.S(285));
+            base.OnPaint(e);
+            var g=e.Graphics;
+            using(var p=new Pen(Ui.Line))
+            {
+                g.DrawLine(p,0,Ui.S(52),Width,Ui.S(52));
+                g.DrawLine(p,Ui.S(24),Ui.S(267),Ui.S(392),Ui.S(267));
+            }
+            Ui.DrawGameIcon(g,settings.SelectedGame,Ui.Rect(24,69,26,26));
+            Ui.Surface(g,Ui.Rect(24,105,368,81),8,Ui.Subtle,Color.Empty);
         }
     }
 }

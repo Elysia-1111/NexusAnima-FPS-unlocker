@@ -19,7 +19,7 @@ namespace NexusAnima240
         private static void CheckSelection(MainForm form,GameProfile game,string path)
         {
             var settings=Field<AppSettings>(form,"settings");
-            Check(form.Text==game.Name+" FPS解锁工具" && Field<Label>(form,"gameTitle").Text==game.Name,"Window or header title does not match the selection");
+            Check(form.Text==game.Name+" FPS解锁工具" && Field<GameSelector>(form,"gameSelector").Text==game.Name,"Window or header title does not match the selection");
             Check(settings.SelectedGame==game && settings.GamePath==path,"Selection did not activate its own saved path");
             var expected=Ui.IconFor(game);
             Check(IconBytes(form.Icon)==IconBytes(expected),"Window icon does not match the game");
@@ -28,7 +28,7 @@ namespace NexusAnima240
             using(var dialog=new SettingsForm(settings))
             {
                 Check(dialog.Controls.OfType<TextBox>().Single().Text==path,"Settings displays the other game's path");
-                Check(dialog.Controls.OfType<Label>().Any(x=>x.Text=="游戏路径 · "+game.Name),"Settings is missing the selected game's name");
+                Check(dialog.Controls.OfType<Label>().Any(x=>x.Text==game.Name),"Settings is missing the selected game's name");
                 Check(IconBytes(dialog.Icon)==IconBytes(expected),"Settings icon does not match the game");
             }
         }

@@ -1,0 +1,138 @@
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace NexusAnima240
+{
+    // One selector serves as the game heading and as the only game switcher.
+    internal sealed class GameSelector : Control
+    {
+        private readonly ContextMenuStrip popup;
+        private bool hovered,ignoreDismissClick;
+        private int selectedIndex=-1;
+        internal event EventHandler SelectedIndexChanged;
+        internal int SelectedIndex
+        {
+            get {return selectedIndex;}
+            set
+            {
+                if(value==selectedIndex)return;
+                if(value<0 || value>=Profile.All.Length)throw new ArgumentOutOfRangeException("value");
+                selectedIndex=value;
+                Text=Profile.All[value].Name;
+                AccessibleName="选择游戏，当前为"+Text;
+                for(int i=0;i<popup.Items.Count;i++)((ToolStripMenuItem)popup.Items[i]).Checked=i==value;
+                Invalidate();
+                if(SelectedIndexChanged!=null)SelectedIndexChanged(this,EventArgs.Empty);
+            }
+        }
+        internal GameSelector(Rectangle bounds)
+        {
+            SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.Selectable,true);
+            Bounds=bounds;Font=Ui.Font(17,true);TabStop=true;Cursor=Cursors.Hand;
+            AccessibleRole=AccessibleRole.ComboBox;AccessibleDescription="按空格展开游戏列表，使用方向键切换游戏";
+            int margin=Ui.S(5);
+            popup=new ContextMenuStrip {
+                ShowCheckMargin=false,ShowImageMargin=false,BackColor=Ui.Panel,
+                DropShadowEnabled=true,AutoSize=false,
+                Size=new Size(Width,Ui.S(44)*Profile.All.Length+margin*2),
+                Renderer=new GameListRenderer(),Font=Ui.Font(14),AccessibleName="选择游戏"
+            };
+            for(int i=0;i<Profile.All.Length;i++)
+            {
+                int index=i;
+                var row=new GameItem(Profile.All[i]) {AutoSize=false,Size=new Size(Width,Ui.S(44)),Margin=Padding.Empty,Padding=Padding.Empty};
+                row.Click+=delegate {SelectedIndex=index;};
+                popup.Items.Add(row);
+            }
+            popup.Items[0].Margin=new Padding(0,Math.Max(0,margin-popup.Padding.Top),0,0);
+            popup.Opened+=delegate
+            {
+                using(var shape=Ui.Rounded(new RectangleF(0,0,popup.Width,popup.Height),Ui.S(10)))
+                {
+                    Region previous=popup.Region;popup.Region=new Region(shape);
+                    if(previous!=null)previous.Dispose();
+                }
+                Invalidate();
+            };
+            popup.Closed+=delegate(object sender,ToolStripDropDownClosedEventArgs e)
+            {
+                if(IsDisposed || Disposing || !IsHandleCreated)return;
+                hovered=ClientRectangle.Contains(PointToClient(MousePosition));
+                // Windows can dismiss the popup before forwarding the same click to the selector.
+                if(hovered && e.CloseReason==ToolStripDropDownCloseReason.AppClicked)
+                {
+                    ignoreDismissClick=true;
+                    BeginInvoke(new Action(delegate {ignoreDismissClick=false;}));
+                }
+                Invalidate();
+            };
+        }
+        internal void OpenMenu()
+        {
+            if(!Enabled || popup.Visible)return;
+            popup.Show(this,new Point(0,Height+Ui.S(4)),ToolStripDropDownDirection.BelowRight);
+            if(SelectedIndex>=0)popup.Items[SelectedIndex].Select();
+        }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if(e.Button!=MouseButtons.Left || !Enabled || ignoreDismissClick)return;
+            Focus();
+            if(popup.Visible)popup.Close();else OpenMenu();
+        }
+        protected override bool ProcessCmdKey(ref Message msg,Keys keyData)
+        {
+            switch(keyData)
+            {
+                case Keys.Space:case Keys.Enter:case Keys.F4:case Keys.Alt|Keys.Down:OpenMenu();return true;
+                case Keys.Up:case Keys.Left:SelectedIndex=Math.Max(0,selectedIndex-1);return true;
+                case Keys.Down:case Keys.Right:SelectedIndex=Math.Min(Profile.All.Length-1,selectedIndex+1);return true;
+                case Keys.Home:SelectedIndex=0;return true;
+                case Keys.End:SelectedIndex=Profile.All.Length-1;return true;
+            }
+            return base.ProcessCmdKey(ref msg,keyData);
+        }
+        protected override void OnMouseEnter(EventArgs e){base.OnMouseEnter(e);hovered=true;Invalidate();}
+        protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);hovered=false;Invalidate();}
+        protected override void OnGotFocus(EventArgs e){base.OnGotFocus(e);Invalidate();}
+        protected override void OnLostFocus(EventArgs e){base.OnLostFocus(e);Invalidate();}
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g=e.Graphics;g.Clear(Parent.BackColor);
+            bool active=popup.Visible || (Focused && ShowFocusCues);
+            Ui.Surface(g,ClientRectangle,10,hovered && Enabled?Ui.Subtle:Ui.Panel,active?Ui.Mint:hovered && Enabled?Ui.Outline:Ui.Line);
+            if(selectedIndex<0)return;
+            Ui.DrawGameIcon(g,Profile.All[selectedIndex],Ui.Rect(12,10,38,38));
+            TextRenderer.DrawText(g,Text,Font,new Rectangle(Ui.S(63),0,Width-Ui.S(106),Height),Enabled?Ui.Text:Ui.Muted,Ui.CaptionFlags|TextFormatFlags.EndEllipsis);
+            Glyph.Draw(g,popup.Visible?"up":"down",Width-Ui.S(24),Height/2f,active?Ui.Mint:Ui.Muted);
+        }
+        protected override void Dispose(bool disposing)
+        {
+            if(disposing && popup!=null)popup.Dispose();
+            base.Dispose(disposing);
+        }
+
+        private sealed class GameItem : ToolStripMenuItem
+        {
+            private readonly GameProfile game;
+            internal GameItem(GameProfile game) : base(game.Name){this.game=game;}
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                var g=e.Graphics;
+                using(var bg=new SolidBrush(Ui.Panel))g.FillRectangle(bg,new Rectangle(Point.Empty,Size));
+                if(Selected || Checked)Ui.Surface(g,new Rectangle(Ui.S(5),Ui.S(1),Width-Ui.S(10),Height-2*Ui.S(1)),6,
+                    Selected?Ui.Hover:Ui.Subtle,Color.Empty);
+                Ui.DrawGameIcon(g,game,Ui.Rect(14,8,28,28));
+                TextRenderer.DrawText(g,Text,Font,new Rectangle(Ui.S(54),0,Width-Ui.S(99),Height),Checked?Ui.Mint:Ui.Text,Ui.CaptionFlags);
+                if(Checked)Glyph.Draw(g,"check",Width-Ui.S(24),Height/2f,Ui.Mint);
+            }
+        }
+        private sealed class GameListRenderer : ToolStripProfessionalRenderer
+        {
+            protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e){e.Graphics.Clear(Ui.Panel);}
+            protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+            {Ui.Surface(e.Graphics,e.ToolStrip.ClientRectangle,10,Color.Empty,Ui.Line);}
+        }
+    }
+}

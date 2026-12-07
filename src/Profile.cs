@@ -21,7 +21,7 @@ namespace NexusAnima240
         internal byte[][] Code;
         internal bool UsesRegistry { get { return UnlockMode=="registry"; } }
         internal bool AcceptsTarget(int value) { return value>=1 && (UsesRegistry || value<=Profile.MaxFps); }
-        internal string TargetHint { get { return UsesRegistry ? "正整数 · 不设帧率上限" : "1 – 240  ·  任意整数"; } }
+        internal string TargetHint { get { return UsesRegistry ? "输入正整数，不设上限" : "输入 1–240 之间的整数"; } }
         internal string TargetError { get { return UsesRegistry ? "请输入有效的正整数" : "请输入 1–240 之间的整数"; } }
         internal string ProcessName { get { return Path.GetFileNameWithoutExtension(ExeName); } }
         internal string EnginePath(string executable) { return Path.Combine(Path.GetDirectoryName(executable),EngineName); }

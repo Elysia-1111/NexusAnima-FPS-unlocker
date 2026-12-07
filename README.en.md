@@ -30,11 +30,11 @@ Honkai Impact 3rd support depends on the format of its saved graphics settings. 
 
 1. **Download and extract**
 
-   Check the repository's **[Releases](https://github.com/Elysia-1111/NexusAnima-FPS-unlocker/releases)** page for published versions. The v1.5 test package is named **`NexusAnimaFPS-MissPinkElf-v1.5.zip`**. If it is not listed, this version has not been published yet. Extract the entire archive into a separate folder outside the game folder.
+   Check the repository's **[Releases](https://github.com/Elysia-1111/NexusAnima-FPS-unlocker/releases)** page for published versions. The v1.5.1 test package is named **`NexusAnimaFPS-MissPinkElf-v1.5.1.zip`**. If it is not listed, this version has not been published yet. Extract the entire archive into a separate folder outside the game folder.
 
 2. **Launch the game**
 
-   Run the extracted **`NexusAnimaFPS.exe`**. Select the game you want to play from the **游戏 (Game) dropdown**. Enter a target frame rate and click **启动游戏 (Launch game)**. Honkai Impact 3rd accepts valid positive whole numbers such as `300`, `360` or `480`; the other games accept whole numbers from 1 to 240, such as `120`, `144` or `240`.
+   Run the extracted **`NexusAnimaFPS.exe`**. Click the **game icon or name** at the top to open the list and choose a game. Click the large number to replace it with your target frame rate, then click **启动游戏 (Launch game)**. Honkai Impact 3rd accepts valid positive whole numbers such as `300`, `360` or `480`; the other games accept whole numbers from 1 to 240, such as `120`, `144` or `240`.
 
    *If Windows asks for administrator permission, click “Yes.” The tool needs this permission to apply the frame-rate setting.*
 
@@ -46,7 +46,7 @@ Honkai Impact 3rd support depends on the format of its saved graphics settings. 
 
 If the tool cannot automatically find the game:
 
-1. Select the game in the main window's **游戏 (Game) dropdown**, then click the **gear icon** in the top-right corner.
+1. Select the game in the main window's **game dropdown**, then click the **gear icon** in the top-right corner.
 2. Try **自动识别 (Auto-detect)** first. If the game is still not found, click **选择游戏文件 (Select game file)**. These settings apply only to the currently selected game.
 3. Open the game's installation folder and select the file listed below. **Do not** select a desktop shortcut, the game launcher, or this tool itself.
 4. Once the status confirms that the path has been detected or saved, close Settings. Each game's path is saved separately, so you do not need to select it again when switching games.
@@ -59,7 +59,7 @@ If the tool cannot automatically find the game:
 | Honkai: Star Rail | `StarRail.exe` | `Star Rail Game` |
 | Genshin Impact | `YuanShen.exe` | `Genshin Impact Game` |
 
-**Switching games:** Exit the game currently being unlocked, then choose another game from the main window's **游戏 (Game) dropdown**. The tool uses that game's saved path and frame rate. On first selection, it tries to find the game automatically; if it cannot, select the path manually in Settings. The main window's name, window icon and tray icon update together. A high frame rate saved for Honkai Impact 3rd does not affect the other games' 240 FPS cap. The tool manages one game at a time; switching is temporarily disabled during launch and while the game is running.
+**Switching games:** Exit the game currently being unlocked, then choose another game from the main window's **game dropdown**. The tool uses that game's saved path and frame rate. On first selection, it tries to find the game automatically; if it cannot, select the path manually in Settings. The main window's name, window icon and tray icon update together. A high frame rate saved for Honkai Impact 3rd does not affect the other games' 240 FPS cap. The tool manages one game at a time; switching is temporarily disabled during launch and while the game is running.
 
 ## System tray and exiting
 
