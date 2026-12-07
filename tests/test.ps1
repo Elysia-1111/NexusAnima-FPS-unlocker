@@ -53,7 +53,7 @@ $source=Join-Path $repositoryRoot 'src'
 $native=Join-Path $repositoryRoot 'native\bin'
 foreach($suite in @('WorkerTests','StartupWorkerTests')){
     $executable=Join-Path $testOutput ($suite+'.exe')
-    & $csharpCompiler /nologo /target:exe /platform:x64 /optimize+ /utf8output "/out:$executable" "/resource:$profileFile,profiles.json" "/resource:$native\NexusAnimaFpsWorker.dll,NexusAnimaFpsWorker.dll" "/resource:$native\NexusAnimaBootstrap.bin,NexusAnimaBootstrap.bin" /reference:System.dll /reference:System.Core.dll /reference:System.Runtime.Serialization.dll /reference:System.Web.Extensions.dll (Join-Path $PSScriptRoot ($suite+'.cs')) "$source\Native.cs" "$source\Profile.cs" "$source\Session.cs" "$source\WorkerBridge.cs" "$source\RegistryFrameSettings.cs"
+    & $csharpCompiler /nologo /target:exe /platform:x64 /optimize+ /utf8output "/out:$executable" "/resource:$profileFile,profiles.json" "/resource:$native\NexusAnimaFpsWorker.dll,NexusAnimaFpsWorker.dll" "/resource:$native\NexusAnimaBootstrap.bin,NexusAnimaBootstrap.bin" /reference:System.dll /reference:System.Core.dll /reference:System.Runtime.Serialization.dll /reference:System.Web.Extensions.dll (Join-Path $PSScriptRoot ($suite+'.cs')) "$source\Native.cs" "$source\Profile.cs" "$source\Strings.cs" "$source\Session.cs" "$source\WorkerBridge.cs" "$source\RegistryFrameSettings.cs"
     if($LASTEXITCODE -ne 0){throw "$suite compilation failed."}
     foreach($gameProfile in $gameProfiles){
         & $executable $gameProfile.ExeName | Tee-Object -FilePath (Join-Path $testOutput ($suite+'-'+$gameProfile.Id+'.txt'))

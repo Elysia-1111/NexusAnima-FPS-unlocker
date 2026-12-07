@@ -20,8 +20,8 @@ namespace NexusAnima240
                 if(value==selectedIndex)return;
                 if(value<0 || value>=Profile.All.Length)throw new ArgumentOutOfRangeException("value");
                 selectedIndex=value;
-                Text=Profile.All[value].Name;
-                AccessibleName="选择游戏，当前为"+Text;
+                Text=Profile.All[value].DisplayName;
+                AccessibleName=Strings.SelectedGame(Text);
                 for(int i=0;i<popup.Items.Count;i++)((ToolStripMenuItem)popup.Items[i]).Checked=i==value;
                 Invalidate();
                 if(SelectedIndexChanged!=null)SelectedIndexChanged(this,EventArgs.Empty);
@@ -31,13 +31,13 @@ namespace NexusAnima240
         {
             SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.Selectable,true);
             Bounds=bounds;Font=Ui.Font(17,true);TabStop=true;Cursor=Cursors.Hand;
-            AccessibleRole=AccessibleRole.ComboBox;AccessibleDescription="按空格展开游戏列表，使用方向键切换游戏";
+            AccessibleRole=AccessibleRole.ComboBox;AccessibleDescription=Strings.PickerHelp;
             int margin=Ui.S(5);
             popup=new ContextMenuStrip {
                 ShowCheckMargin=false,ShowImageMargin=false,BackColor=Ui.Panel,
                 DropShadowEnabled=true,AutoSize=false,
                 Size=new Size(Width,Ui.S(44)*Profile.All.Length+margin*2),
-                Renderer=new GameListRenderer(),Font=Ui.Font(14),AccessibleName="选择游戏"
+                Renderer=new GameListRenderer(),Font=Ui.Font(14),AccessibleName=Strings.SelectGame
             };
             for(int i=0;i<Profile.All.Length;i++)
             {
@@ -134,7 +134,7 @@ namespace NexusAnima240
         private sealed class GameItem : ToolStripMenuItem
         {
             private readonly GameProfile game;
-            internal GameItem(GameProfile game) : base(game.Name){this.game=game;}
+            internal GameItem(GameProfile game) : base(game.DisplayName){this.game=game;}
             protected override void OnPaint(PaintEventArgs e)
             {
                 var g=e.Graphics;

@@ -43,7 +43,7 @@ namespace NexusAnima240
             byte[] bytes;
             using(var resource=Assembly.GetExecutingAssembly().GetManifestResourceStream("NexusAnimaFpsWorker.dll"))
             {
-                if(resource==null)throw new InvalidOperationException("缺少内置帧率模块，请重新下载完整工具。");
+                if(resource==null)throw new InvalidOperationException(Strings.MissingModule);
                 using(var stream=new MemoryStream()){resource.CopyTo(stream);bytes=stream.ToArray();}
             }
             string hash;
@@ -55,17 +55,17 @@ namespace NexusAnima240
                 string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
                 try{File.WriteAllBytes(temp,bytes);File.Move(temp,path);}finally{if(File.Exists(temp))File.Delete(temp);}
             }
-            if(Profile.Sha256(path)!=hash)throw new InvalidDataException("帧率模块校验失败，已拒绝加载。");
+            if(Profile.Sha256(path)!=hash)throw new InvalidDataException(Strings.InvalidModule);
             return Path.GetFullPath(path);
         }
         private static IntPtr RemoteSystemFunction(IntPtr process,string name,string library="kernel32.dll")
         {
             IntPtr address=GetProcAddress(GetModuleHandle(library),name),module;
-            if(address==IntPtr.Zero || !GetModuleHandleEx(6,address,out module))throw Native.Error("读取系统函数信息失败");
+            if(address==IntPtr.Zero || !GetModuleHandleEx(6,address,out module))throw Native.Error(Strings.ReadFunctionError);
             var path=new StringBuilder(32768);
-            if(GetModuleFileName(module,path,(uint)path.Capacity)==0)throw Native.Error("读取系统模块信息失败");
+            if(GetModuleFileName(module,path,(uint)path.Capacity)==0)throw Native.Error(Strings.ReadSystemModuleError);
             long remote=Native.FindImageByMemoryMap(process,Path.GetFileName(path.ToString()));
-            if(remote==0)throw new InvalidOperationException("游戏系统模块尚未就绪。");
+            if(remote==0)throw new InvalidOperationException(Strings.SystemModuleNotReady);
             return new IntPtr(remote+address.ToInt64()-module.ToInt64());
         }
         internal static WorkerBridge PrepareStartup(IntPtr process,IntPtr primaryThread,int pid,int target,bool useApc=false)
@@ -81,15 +81,15 @@ namespace NexusAnima240
                 byte[] code;
                 using(var resource=Assembly.GetExecutingAssembly().GetManifestResourceStream("NexusAnimaBootstrap.bin"))
                 {
-                    if(resource==null)throw new InvalidOperationException("缺少内置启动模块。");
+                    if(resource==null)throw new InvalidOperationException(Strings.MissingBootstrap);
                     using(var stream=new MemoryStream()){resource.CopyTo(stream);code=stream.ToArray();}
                 }
-                if(code.Length==0 || code.Length>4096)throw new InvalidDataException("内置启动模块格式异常。");
+                if(code.Length==0 || code.Length>4096)throw new InvalidDataException(Strings.InvalidBootstrap);
                 byte[] path=Encoding.Unicode.GetBytes(ExtractWorker()+"\0"),symbol=Encoding.ASCII.GetBytes("NexusSchedule\0");
                 byte[] context=new byte[72+path.Length+symbol.Length];
                 IntPtr remoteContext=VirtualAllocEx(process,IntPtr.Zero,(UIntPtr)context.Length,0x3000,4);
                 IntPtr remoteCode=VirtualAllocEx(process,IntPtr.Zero,(UIntPtr)code.Length,0x3000,4);
-                if(remoteContext==IntPtr.Zero || remoteCode==IntPtr.Zero)throw Native.Error("无法准备启动模块");
+                if(remoteContext==IntPtr.Zero || remoteCode==IntPtr.Zero)throw Native.Error(Strings.PrepareBootstrapError);
                 Buffer.BlockCopy(BitConverter.GetBytes(RemoteSystemFunction(process,"LdrLoadDll","ntdll.dll").ToInt64()),0,context,0,8);
                 Buffer.BlockCopy(BitConverter.GetBytes(RemoteSystemFunction(process,"LdrGetProcedureAddress","ntdll.dll").ToInt64()),0,context,8,8);
                 Buffer.BlockCopy(BitConverter.GetBytes((ushort)(path.Length-2)),0,context,32,2);Buffer.BlockCopy(BitConverter.GetBytes((ushort)path.Length),0,context,34,2);
@@ -98,17 +98,17 @@ namespace NexusAnima240
                 Buffer.BlockCopy(BitConverter.GetBytes(remoteContext.ToInt64()+72+path.Length),0,context,56,8);
                 Buffer.BlockCopy(path,0,context,72,path.Length);Buffer.BlockCopy(symbol,0,context,72+path.Length,symbol.Length);
                 UIntPtr written;
-                if(!Native.WriteProcessMemory(process,remoteContext,context,(UIntPtr)context.Length,out written) || written.ToUInt64()!=(ulong)context.Length)throw Native.Error("启动模块参数写入失败");
-                if(!Native.WriteProcessMemory(process,remoteCode,code,(UIntPtr)code.Length,out written) || written.ToUInt64()!=(ulong)code.Length)throw Native.Error("启动模块写入失败");
+                if(!Native.WriteProcessMemory(process,remoteContext,context,(UIntPtr)context.Length,out written) || written.ToUInt64()!=(ulong)context.Length)throw Native.Error(Strings.WriteParametersError);
+                if(!Native.WriteProcessMemory(process,remoteCode,code,(UIntPtr)code.Length,out written) || written.ToUInt64()!=(ulong)code.Length)throw Native.Error(Strings.WriteBootstrapError);
                 uint previous;
-                if(!VirtualProtectEx(process,remoteCode,(UIntPtr)code.Length,0x20,out previous) || !FlushInstructionCache(process,remoteCode,(UIntPtr)code.Length))throw Native.Error("启动模块初始化失败");
+                if(!VirtualProtectEx(process,remoteCode,(UIntPtr)code.Length,0x20,out previous) || !FlushInstructionCache(process,remoteCode,(UIntPtr)code.Length))throw Native.Error(Strings.InitBootstrapError);
                 uint tid;
                 if(!useApc)bridge.thread=CreateRemoteThread(process,IntPtr.Zero,UIntPtr.Zero,remoteCode,remoteContext,0,out tid);
                 bridge.startupThread=true;
                 if(bridge.thread==IntPtr.Zero)
                 {
-                    if(!useApc && Marshal.GetLastWin32Error()!=5)throw Native.Error("启动模块线程创建失败");
-                    if(QueueUserAPC(remoteCode,primaryThread,new UIntPtr((ulong)remoteContext.ToInt64()))==0)throw Native.Error("游戏未允许准备启动模块");
+                    if(!useApc && Marshal.GetLastWin32Error()!=5)throw Native.Error(Strings.StartThreadError);
+                    if(QueueUserAPC(remoteCode,primaryThread,new UIntPtr((ulong)remoteContext.ToInt64()))==0)throw Native.Error(Strings.PrepareDenied);
                     Files.Log("FPS module queued on the retained startup thread.");
                 }
                 else
@@ -117,10 +117,10 @@ namespace NexusAnima240
                     while(bridge.view.ReadInt32(60)==0 && wait.ElapsedMilliseconds<10000)
                     {
                         bridge.Heartbeat();
-                        if(WaitForSingleObject(bridge.thread,0)==0){uint exit;GetExitCodeThread(bridge.thread,out exit);if(exit!=0)throw new InvalidOperationException("启动模块返回错误 0x"+exit.ToString("X8")+"。");}
+                        if(WaitForSingleObject(bridge.thread,0)==0){uint exit;GetExitCodeThread(bridge.thread,out exit);if(exit!=0)throw new InvalidOperationException(Strings.BootstrapError(exit.ToString("X8")));}
                         Thread.Sleep(25);
                     }
-                    if(bridge.view.ReadInt32(60)==0)throw new InvalidOperationException("启动模块未能及时加载。");
+                    if(bridge.view.ReadInt32(60)==0)throw new InvalidOperationException(Strings.BootstrapTimeout);
                     Files.Log("FPS module loaded before the primary game thread was resumed.");
                 }
                 // Startup code/context stay allocated until game exit. They are small,
@@ -135,13 +135,13 @@ namespace NexusAnima240
             while(wait.ElapsedMilliseconds<90000)
             {
                 Heartbeat();
-                if(cancel())throw new OperationCanceledException("已取消等待；游戏继续正常运行。");
+                if(cancel())throw new OperationCanceledException(Strings.WaitCanceled);
                 int state=State;if(state==1)return;
-                if(state>=3)throw new InvalidOperationException("帧率模块未能初始化，代码 "+ErrorCode+"。");
-                if(thread!=IntPtr.Zero && WaitForSingleObject(thread,0)==0){uint exit;GetExitCodeThread(thread,out exit);if(exit!=0)throw new InvalidOperationException("启动模块返回错误 0x"+exit.ToString("X8")+"。");}
+                if(state>=3)throw new InvalidOperationException(Strings.ModuleInitError(ErrorCode));
+                if(thread!=IntPtr.Zero && WaitForSingleObject(thread,0)==0){uint exit;GetExitCodeThread(thread,out exit);if(exit!=0)throw new InvalidOperationException(Strings.BootstrapError(exit.ToString("X8")));}
                 Thread.Sleep(50);
             }
-            throw new InvalidOperationException("等待游戏引擎超时。");
+            throw new InvalidOperationException(Strings.EngineTimeout);
         }
         internal static WorkerBridge Load(IntPtr process,int pid,int target)
         {
@@ -156,17 +156,17 @@ namespace NexusAnima240
                 string dll=ExtractWorker();byte[] path=Encoding.Unicode.GetBytes(dll+"\0");
                 IntPtr loader=RemoteSystemFunction(process,"LoadLibraryW");
                 IntPtr argument=VirtualAllocEx(process,IntPtr.Zero,(UIntPtr)path.Length,0x3000,4),loadThread=IntPtr.Zero;
-                if(argument==IntPtr.Zero)throw Native.Error("无法准备帧率模块路径");
+                if(argument==IntPtr.Zero)throw Native.Error(Strings.PreparePathError);
                 bool completed=false;
                 try
                 {
                     UIntPtr written;
-                    if(!Native.WriteProcessMemory(process,argument,path,(UIntPtr)path.Length,out written))throw Native.Error("无法传入帧率模块路径");
-                    if(written.ToUInt64()!=(ulong)path.Length)throw new InvalidOperationException("帧率模块路径写入不完整。");
+                    if(!Native.WriteProcessMemory(process,argument,path,(UIntPtr)path.Length,out written))throw Native.Error(Strings.SendPathError);
+                    if(written.ToUInt64()!=(ulong)path.Length)throw new InvalidOperationException(Strings.PartialPath);
                     uint tid;loadThread=CreateRemoteThread(process,IntPtr.Zero,UIntPtr.Zero,loader,argument,0,out tid);
-                    if(loadThread==IntPtr.Zero)throw Native.Error("游戏未允许加载帧率模块");
+                    if(loadThread==IntPtr.Zero)throw Native.Error(Strings.LoadDenied);
                     uint wait=WaitForSingleObject(loadThread,10000);completed=wait==0;
-                    if(!completed)throw new InvalidOperationException("等待帧率模块加载超时。");
+                    if(!completed)throw new InvalidOperationException(Strings.ModuleTimeout);
                 }
                 finally
                 {
@@ -175,19 +175,19 @@ namespace NexusAnima240
                     if(completed || loadThread==IntPtr.Zero)VirtualFreeEx(process,argument,UIntPtr.Zero,0x8000);
                 }
                 long remoteModule=Native.FindImageByMemoryMap(process,Path.GetFileName(dll));
-                if(remoteModule==0)throw new InvalidOperationException("帧率模块未加载成功，游戏继续正常运行。");
+                if(remoteModule==0)throw new InvalidOperationException(Strings.ModuleNotLoaded);
                 IntPtr local=LoadLibraryEx(dll,IntPtr.Zero,1);long entry;
-                if(local==IntPtr.Zero)throw Native.Error("读取内置模块信息失败");
+                if(local==IntPtr.Zero)throw Native.Error(Strings.ReadModuleError);
                 try
                 {
                     IntPtr start=GetProcAddress(local,"NexusStart");
-                    if(start==IntPtr.Zero)throw new InvalidOperationException("帧率模块入口不存在。");
+                    if(start==IntPtr.Zero)throw new InvalidOperationException(Strings.MissingEntryPoint);
                     entry=remoteModule+start.ToInt64()-local.ToInt64();
                 }
                 finally{FreeLibrary(local);}
                 bridge.Heartbeat();uint workerTid;
                 bridge.thread=CreateRemoteThread(process,IntPtr.Zero,UIntPtr.Zero,new IntPtr(entry),IntPtr.Zero,0,out workerTid);
-                if(bridge.thread==IntPtr.Zero)throw Native.Error("游戏未允许启动帧率模块");
+                if(bridge.thread==IntPtr.Zero)throw Native.Error(Strings.StartModuleDenied);
                 bridge.WaitForState(1,5000);
                 Files.Log("In-process FPS worker ready; runtime communication uses shared memory.");
                 return bridge;
@@ -202,22 +202,22 @@ namespace NexusAnima240
             {
                 Heartbeat();int state=State;
                 if(state==expected)return;
-                if(state==4)throw new InvalidOperationException("帧率模块停止，校验代码 "+ErrorCode+"。");
+                if(state==4)throw new InvalidOperationException(Strings.ModuleStopped(ErrorCode));
                 if(!startupThread && thread!=IntPtr.Zero && WaitForSingleObject(thread,0)==0)
                 {
-                    uint code;GetExitCodeThread(thread,out code);throw new InvalidOperationException("帧率模块已退出，代码 "+code+"。");
+                    uint code;GetExitCodeThread(thread,out code);throw new InvalidOperationException(Strings.ModuleExited(code));
                 }
                 Thread.Sleep(25);
             }
-            throw new InvalidOperationException("帧率模块未及时响应。");
+            throw new InvalidOperationException(Strings.ModuleNoResponse);
         }
         internal void Start(){Heartbeat();view.Write(12,1);Thread.MemoryBarrier();WaitForState(2,3000);}
         internal void Tick()
         {
             Heartbeat();int state=State;
-            if(state!=2)throw new InvalidOperationException("帧率维持已停止，模块状态 "+state+"，代码 "+ErrorCode+"。");
+            if(state!=2)throw new InvalidOperationException(Strings.MaintainStopped(state,ErrorCode));
             uint last=unchecked((uint)view.ReadInt32(44));
-            if(unchecked(Native.GetTickCount()-last)>5000)throw new InvalidOperationException("帧率模块失去响应，已请求恢复。");
+            if(unchecked(Native.GetTickCount()-last)>5000)throw new InvalidOperationException(Strings.ModuleHung);
         }
         internal bool Stop()
         {

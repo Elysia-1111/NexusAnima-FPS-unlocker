@@ -48,13 +48,13 @@ namespace NexusAnima240
         internal static Exception Error(string operation)
         {
             int code = Marshal.GetLastWin32Error();
-            return new Win32Exception(code, operation + "，错误 " + code + ": " + new Win32Exception(code).Message);
+            return new Win32Exception(code, Strings.WindowsError(operation,code));
         }
 
         internal static string ImagePath(int pid)
         {
             IntPtr h = OpenProcess(0x1000, false, pid);
-            if (h == IntPtr.Zero) throw Error("读取游戏路径失败");
+            if (h == IntPtr.Zero) throw Error(Strings.ReadPathError);
             try { return ImagePath(h); } finally { CloseHandle(h); }
         }
 
@@ -62,14 +62,14 @@ namespace NexusAnima240
         {
             StringBuilder path = new StringBuilder(32768);
             uint length = (uint)path.Capacity;
-            if (!QueryFullProcessImageName(h, 0, path, ref length)) throw Error("读取游戏路径失败");
+            if (!QueryFullProcessImageName(h, 0, path, ref length)) throw Error(Strings.ReadPathError);
             return path.ToString();
         }
 
         internal static long CreationTime(IntPtr h)
         {
             long start, exit, kernel, user;
-            if (!GetProcessTimes(h, out start, out exit, out kernel, out user)) throw Error("读取进程标识失败");
+            if (!GetProcessTimes(h, out start, out exit, out kernel, out user)) throw Error(Strings.ReadProcessIdError);
             return start;
         }
 
@@ -85,10 +85,10 @@ namespace NexusAnima240
                 {
                     int error=Marshal.GetLastWin32Error();
                     if (error==87 && address>0x10000) break;
-                    throw Error("读取进程内存映射失败");
+                    throw Error(Strings.ReadMapError);
                 }
                 long next=info.BaseAddress.ToInt64()+(long)info.RegionSize.ToUInt64();
-                if (next<=address) throw new InvalidOperationException("进程内存映射边界异常。");
+                if (next<=address) throw new InvalidOperationException(Strings.MapBoundsError);
                 long allocation=info.AllocationBase.ToInt64();
                 if (info.Type==0x1000000 && allocation!=lastAllocation)
                 {
@@ -97,7 +97,7 @@ namespace NexusAnima240
                     if (GetMappedFileName(h,info.BaseAddress,name,(uint)name.Capacity)>0 &&
                         String.Equals(Path.GetFileName(name.ToString()),expectedFileName,StringComparison.OrdinalIgnoreCase))
                     {
-                        if (found!=0 && found!=allocation) throw new InvalidOperationException("发现多个同名引擎模块，已停止。");
+                        if (found!=0 && found!=allocation) throw new InvalidOperationException(Strings.DuplicateEngine);
                         found=allocation;
                     }
                 }
@@ -111,13 +111,13 @@ namespace NexusAnima240
             IntPtr[] mods=new IntPtr[2048]; uint needed;
             bool available=EnumProcessModulesEx(h,mods,(uint)(mods.Length*IntPtr.Size),out needed,3);
             if (!available) return FindImageByMemoryMap(h,"UnityPlayer.dll");
-            if (needed>mods.Length*IntPtr.Size) throw new InvalidOperationException("模块列表超出边界，已停止。");
+            if (needed>mods.Length*IntPtr.Size) throw new InvalidOperationException(Strings.ModuleLimit);
             long found=0;
             for (int i=0;i<needed/IntPtr.Size;i++)
             {
                 StringBuilder name=new StringBuilder(32768);
                 if (GetModuleFileNameEx(h,mods[i],name,(uint)name.Capacity)>0 && String.Equals(name.ToString(),expectedPath,StringComparison.OrdinalIgnoreCase))
-                { if (found!=0) throw new InvalidOperationException("游戏引擎模块不唯一。"); found=mods[i].ToInt64(); }
+                { if (found!=0) throw new InvalidOperationException(Strings.EngineNotUnique); found=mods[i].ToInt64(); }
             }
             return found;
         }
@@ -126,9 +126,9 @@ namespace NexusAnima240
         {
             byte[] data = new byte[size]; UIntPtr read;
             if (!ReadProcessMemory(h, new IntPtr(address), data, (UIntPtr)size, out read))
-                throw Error("读取帧率内存失败");
+                throw Error(Strings.ReadFpsError);
             if (read.ToUInt64() != (ulong)size)
-                throw new Win32Exception(299,"读取帧率内存不完整，已停止本次操作。");
+                throw new Win32Exception(299,Strings.ReadFpsPartial);
             return data;
         }
 
@@ -138,17 +138,17 @@ namespace NexusAnima240
         {
             MemoryInfo info;
             if (VirtualQueryEx(h, new IntPtr(address), out info, (UIntPtr)Marshal.SizeOf(typeof(MemoryInfo))).ToUInt64() == 0)
-                throw Error("无法检查内存页");
+                throw Error(Strings.InspectPageError);
             uint access = info.Protect & 0xff;
             if (info.State != 0x1000 || (info.Protect & 0x100) != 0 || (access != 0x04 && access != 0x08) ||
                 address < info.BaseAddress.ToInt64() || address + 4 > info.BaseAddress.ToInt64() + (long)info.RegionSize.ToUInt64())
-                throw new InvalidOperationException("帧率地址不在可写数据页，已停止。");
+                throw new InvalidOperationException(Strings.NotWritable);
             UIntPtr written;
             if (!WriteProcessMemory(h, new IntPtr(address), BitConverter.GetBytes(value), (UIntPtr)4, out written))
-                throw Error("写入帧率失败");
+                throw Error(Strings.WriteFpsError);
             if (written.ToUInt64() != 4)
-                throw new Win32Exception(299,"写入帧率不完整，已保留恢复记录。");
-            if (ReadInt(h, address) != value) throw new InvalidOperationException("帧率写入回读不一致，已停止。");
+                throw new Win32Exception(299,Strings.WriteFpsPartial);
+            if (ReadInt(h, address) != value) throw new InvalidOperationException(Strings.WriteMismatch);
         }
     }
 

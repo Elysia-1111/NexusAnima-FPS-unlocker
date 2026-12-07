@@ -28,13 +28,15 @@ Honkai Impact 3rd support depends on the format of its saved graphics settings. 
 
 ## Quick start
 
+FireFly Unlocker checks your **Windows display language** at startup. If Windows uses Chinese, including Traditional Chinese, the app displays **Simplified Chinese**. All other languages use **English**. After changing the Windows display language, exit the app from the system tray and open it again.
+
 1. **Download and extract**
 
-   Check the repository's **[Releases](https://github.com/Elysia-1111/NexusAnima-FPS-unlocker/releases)** page for published versions. The v1.5.1 test package is named **`FireFly-Unlocker-MissPinkElf-v1.5.1.zip`**. If it is not listed, this version has not been published yet. Extract the entire archive into a separate folder outside the game folder.
+   Check the repository's **[Releases](https://github.com/Elysia-1111/NexusAnima-FPS-unlocker/releases)** page for published versions. The v1.5.2 test package is named **`FireFly-Unlocker-MissPinkElf-v1.5.2.zip`**. If it is not listed, this version has not been published yet. Extract the entire archive into a separate folder outside the game folder.
 
 2. **Launch the game**
 
-   Run the extracted **`FireFly Unlocker.exe`**. Click the **game icon or name** at the top to open the list and choose a game. Click the large number to replace it with your target frame rate, then click **启动游戏 (Launch game)**. Honkai Impact 3rd accepts valid positive whole numbers such as `300`, `360` or `480`; the other games accept whole numbers from 1 to 240, such as `120`, `144` or `240`.
+   Run the extracted **`FireFly Unlocker.exe`**. Click the **game icon or name** at the top to open the list and choose a game. Click the large number to replace it with your target frame rate, then click **Launch game**. Honkai Impact 3rd accepts valid positive whole numbers such as `300`, `360` or `480`; the other games accept whole numbers from 1 to 240, such as `120`, `144` or `240`.
 
    *If Windows asks for administrator permission, click “Yes.” The tool needs this permission to apply the frame-rate setting.*
 
@@ -47,7 +49,7 @@ Honkai Impact 3rd support depends on the format of its saved graphics settings. 
 If the tool cannot automatically find the game:
 
 1. Select the game in the main window's **game dropdown**, then click the **gear icon** in the top-right corner.
-2. Try **自动识别 (Auto-detect)** first. If the game is still not found, click **选择游戏文件 (Select game file)**. These settings apply only to the currently selected game.
+2. Try **Auto-detect** first. If the game is still not found, click **Select game file**. These settings apply only to the currently selected game.
 3. Open the game's installation folder and select the file listed below. **Do not** select a desktop shortcut, the game launcher, or this tool itself.
 4. Once the status confirms that the path has been detected or saved, close Settings. Each game's path is saved separately, so you do not need to select it again when switching games.
 
@@ -66,8 +68,8 @@ If the tool cannot automatically find the game:
 | Action | Result |
 | --- | --- |
 | Successfully launch the game / Click Minimize | Hide the window in the system tray |
-| Left-click the tray icon / Right-click → 打开工具 (Open tool) | Reopen the main window |
-| Right-click the tray icon → 退出 (Exit) / Click `×` in the main window | Exit the tool without closing the game; Honkai Impact 3rd keeps its saved frame rate, while the other games return to their original limit |
+| Left-click the tray icon / Right-click → Open | Reopen the main window |
+| Right-click the tray icon → Exit / Click `×` in the main window | Exit the tool without closing the game; Honkai Impact 3rd keeps its saved frame rate, while the other games return to their original limit |
 
 ## Frequently asked questions
 
@@ -79,7 +81,7 @@ The tool changes the frame-rate limit. Actual FPS depends on graphics card perfo
 
 Not currently. The frame-rate field is locked while the game is running. To change it, first exit the game, then enter a new value and launch the game again.
 
-**Q: What should I do if I see “游戏访问被拒绝” (Game access denied)?**
+**Q: What should I do if I see “Access denied”?**
 
 Make sure the game is fully closed. Reopen the tool and allow it to run as administrator when Windows asks for permission. If the error persists, hover over the status message at the bottom of the main window to see the specific reason.
 

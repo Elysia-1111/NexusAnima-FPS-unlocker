@@ -16,9 +16,9 @@ namespace NexusAnima240
                 BackColor=Ui.Panel,ForeColor=Ui.Text,DropShadowEnabled=true,
                 AutoSize=false,Renderer=new TrayMenuRenderer()
             };
-            menu.Items.Add(Command("打开工具",false,open));
+            menu.Items.Add(Command(Strings.OpenTool,false,open));
             menu.Items.Add(new ToolStripSeparator {AutoSize=false,Height=Ui.S(9),Margin=Padding.Empty});
-            menu.Items.Add(Command("退出",true,exit));
+            menu.Items.Add(Command(Strings.Exit,true,exit));
             // WinForms measures a text-only menu without our custom icon column.
             // Keep the rows and popup at the same scaled width, including at high DPI.
             int inset=Ui.S(5);

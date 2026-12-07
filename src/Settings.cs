@@ -70,7 +70,7 @@ namespace NexusAnima240
         }
         internal void SelectGame(GameProfile game)
         {
-            if(game==null || !Profile.All.Contains(game))throw new ArgumentException("不支持的游戏。");
+            if(game==null || !Profile.All.Contains(game))throw new ArgumentException(Strings.UnsupportedGame);
             RememberPath();int previousFps=FrameRate;SelectedGameId=game.Id;
             string saved;GamePath=GamePaths.TryGetValue(game.Id,out saved)?saved:"";
             int savedFps;FrameRate=GameFrameRates.TryGetValue(game.Id,out savedFps) && game.AcceptsTarget(savedFps)?savedFps:game.AcceptsTarget(previousFps)?previousFps:240;
@@ -84,7 +84,7 @@ namespace NexusAnima240
         }
         internal void SetGamePath(string path)
         {
-            if(!GameLocator.IsGame(path,SelectedGame))throw new ArgumentException("请选择"+SelectedGame.Name+"的 "+SelectedGame.ExeName+"。");
+            if(!GameLocator.IsGame(path,SelectedGame))throw new ArgumentException(Strings.WrongExecutable(SelectedGame.ExeName,SelectedGame.DisplayName));
             GamePath=Path.GetFullPath(path);RememberPath();
         }
         internal void Save() { RememberPath();Files.Save(FilePath,this); }

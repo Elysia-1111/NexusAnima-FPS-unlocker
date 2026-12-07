@@ -147,7 +147,7 @@ namespace NexusAnima240
         internal IconButton(string kind,Rectangle bounds) : base(bounds)
         {
             this.kind=kind;
-            AccessibleName=kind=="settings"?"设置":kind=="close"?"关闭":"最小化";
+            AccessibleName=kind=="settings"?Strings.Settings:kind=="close"?Strings.Close:Strings.Minimize;
         }
         protected override void OnPaint(PaintEventArgs e)
         {

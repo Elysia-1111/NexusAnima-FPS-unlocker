@@ -8,6 +8,11 @@ using System.Security.Cryptography;
 
 namespace NexusAnima240
 {
+    internal sealed class GameVersionException : InvalidOperationException
+    {
+        internal GameVersionException(string message) : base(message) {}
+    }
+
     [DataContract] internal sealed class GameProfile
     {
 #pragma warning disable 0649 // Populated by DataContractJsonSerializer from the embedded catalog.
@@ -19,10 +24,11 @@ namespace NexusAnima240
         [DataMember] internal int[] CodeRvas;
 #pragma warning restore 0649
         internal byte[][] Code;
+        internal string DisplayName { get { return Strings.Chinese ? Name : EnglishName; } }
         internal bool UsesRegistry { get { return UnlockMode=="registry"; } }
         internal bool AcceptsTarget(int value) { return value>=1 && (UsesRegistry || value<=Profile.MaxFps); }
-        internal string TargetHint { get { return UsesRegistry ? "输入正整数，不设上限" : "输入 1–240 之间的整数"; } }
-        internal string TargetError { get { return UsesRegistry ? "请输入有效的正整数" : "请输入 1–240 之间的整数"; } }
+        internal string TargetHint { get { return UsesRegistry ? Strings.UncappedHint : Strings.CappedHint; } }
+        internal string TargetError { get { return UsesRegistry ? Strings.UncappedError : Strings.CappedError; } }
         internal string ProcessName { get { return Path.GetFileNameWithoutExtension(ExeName); } }
         internal string EnginePath(string executable) { return Path.Combine(Path.GetDirectoryName(executable),EngineName); }
 
@@ -34,46 +40,46 @@ namespace NexusAnima240
             {
                 if(Id!="honkai-impact-3rd" || ExeName!="BH3.exe" || EngineName!="UnityPlayer.dll" ||
                    RegistryPath!=@"Software\miHoYo\崩坏3" || RegistryValueName!="GENERAL_DATA_V2_PersonalGraphicsSettingV2_h3480068519")
-                    throw new InvalidDataException("内置崩坏3设置格式异常。");
+                    throw new InvalidDataException(Strings.InvalidRegistryProfile);
                 Code=new byte[0][];CodeRvas=new int[0];return;
             }
-            if(!String.IsNullOrEmpty(UnlockMode) && UnlockMode!="memory")throw new InvalidDataException("未知的帧率设置方式。");
+            if(!String.IsNullOrEmpty(UnlockMode) && UnlockMode!="memory")throw new InvalidDataException(Strings.UnknownMode);
             if (String.IsNullOrEmpty(Id) || Path.GetFileName(ExeName)!=ExeName ||
                 Path.GetFileName(EngineName)!=EngineName || Path.GetFileName(InstallFolder)!=InstallFolder ||
                 FpsRva<4096 || FpsRva>0x40000000 || (FpsRva&3)!=0 ||
                 CodeRvas==null || CodeRvas.Length!=4 || CodeHex==null || CodeHex.Length!=4 ||
                 EngineHash==null || EngineHash.Length!=64 || ExeHash==null || ExeHash.Length!=64)
-                throw new InvalidDataException("内置游戏适配数据格式异常。");
+                throw new InvalidDataException(Strings.InvalidProfile);
             Code=CodeHex.Select(Profile.Hex).ToArray();
             for(int i=0;i<Code.Length;i++)
                 if(Code[i].Length<7 || Code[i].Length>64 || CodeRvas[i]<4096 || CodeRvas[i]>0x40000000)
-                    throw new InvalidDataException("内置引擎特征格式异常。");
+                    throw new InvalidDataException(Strings.InvalidSignatureData);
             if(Code[0][0]!=0x8b || Code[0][1]!=0x05 || Code[1][0]!=0x89 || Code[1][1]!=0x0d ||
                 CodeRvas[0]+6+BitConverter.ToInt32(Code[0],2)!=FpsRva ||
                 CodeRvas[1]+6+BitConverter.ToInt32(Code[1],2)!=FpsRva)
-                throw new InvalidDataException("内置帧率地址校验失败。");
+                throw new InvalidDataException(Strings.InvalidAddress);
         }
         internal void CheckFiles(string executable)
         {
             if(UsesRegistry)
             {
                 if(!String.Equals(Path.GetFileName(executable),ExeName,StringComparison.OrdinalIgnoreCase) || !File.Exists(executable) || !File.Exists(EnginePath(executable)))
-                    throw new InvalidOperationException("请选择崩坏3安装文件夹内的 BH3.exe。");
+                    throw new InvalidOperationException(Strings.SelectBH3);
                 return;
             }
             if(!String.Equals(Path.GetFileName(executable),ExeName,StringComparison.OrdinalIgnoreCase) || Profile.Sha256(executable)!=ExeHash)
-                throw new InvalidOperationException(Name+"游戏可执行文件指纹不匹配，已拒绝启动。当前适配安装版本："+Version+"。");
+                throw new GameVersionException(Strings.WrongBuild(DisplayName,Version));
             if(!String.Equals(EngineName,ExeName,StringComparison.OrdinalIgnoreCase))CheckFile(EnginePath(executable));
-            else if(EngineHash!=ExeHash)throw new InvalidDataException("内置游戏版本校验信息不一致。");
+            else if(EngineHash!=ExeHash)throw new InvalidDataException(Strings.InvalidVersionData);
         }
         internal void CheckFile(string path)
         {
             if(!String.Equals(Path.GetFileName(path),EngineName,StringComparison.OrdinalIgnoreCase) || Profile.Sha256(path)!=EngineHash)
-                throw new InvalidOperationException(Name+"游戏引擎版本不匹配。当前适配安装版本："+Version+"；请等待工具适配。");
+                throw new GameVersionException(Strings.WrongEngine(DisplayName,Version));
         }
         internal void CheckBytes(int index,byte[] data)
         {
-            if(!Code[index].SequenceEqual(data))throw new InvalidOperationException("内存中的引擎特征不匹配，已拒绝修改。");
+            if(!Code[index].SequenceEqual(data))throw new GameVersionException(Strings.WrongSignature);
         }
         internal void CheckMemory(IntPtr handle,long moduleBase)
         {
@@ -89,12 +95,12 @@ namespace NexusAnima240
         {
             using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("profiles.json"))
             {
-                if(stream==null)throw new InvalidDataException("缺少内置游戏适配数据。");
+                if(stream==null)throw new InvalidDataException(Strings.MissingProfiles);
                 var profiles=(GameProfile[])new DataContractJsonSerializer(typeof(GameProfile[])).ReadObject(stream);
-                if(profiles==null || profiles.Length==0)throw new InvalidDataException("没有可用的游戏适配。");
+                if(profiles==null || profiles.Length==0)throw new InvalidDataException(Strings.NoProfiles);
                 foreach(var profile in profiles)profile.Initialize();
                 if(profiles.Select(p=>p.ExeName.ToLowerInvariant()).Distinct().Count()!=profiles.Length)
-                    throw new InvalidDataException("游戏适配名称重复。");
+                    throw new InvalidDataException(Strings.DuplicateProfile);
                 return profiles;
             }
         }
@@ -106,7 +112,7 @@ namespace NexusAnima240
         }
         internal static byte[] Hex(string text)
         {
-            if(text==null || (text.Length&1)!=0)throw new InvalidDataException("无效的引擎特征。");
+            if(text==null || (text.Length&1)!=0)throw new InvalidDataException(Strings.InvalidSignature);
             byte[] bytes=new byte[text.Length/2];
             for(int i=0;i<bytes.Length;i++)bytes[i]=Convert.ToByte(text.Substring(i*2,2),16);
             return bytes;

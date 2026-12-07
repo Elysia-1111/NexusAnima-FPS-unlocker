@@ -99,7 +99,7 @@ namespace NexusAnima240
             GameIcon=IconFor(Profile.All[0]);
         }
         internal static int S(float size) { return (int)Math.Round(size*Scale); }
-        internal static Font Font(float size,bool bold=false) { return new Font("Microsoft YaHei UI",size*Scale,bold ? FontStyle.Bold : FontStyle.Regular,GraphicsUnit.Pixel); }
+        internal static Font Font(float size,bool bold=false) { return new Font(Strings.FontFamily,size*Scale,bold ? FontStyle.Bold : FontStyle.Regular,GraphicsUnit.Pixel); }
         internal static Font NumberFont(float size) { return new Font("Segoe UI Semibold",size*Scale,FontStyle.Regular,GraphicsUnit.Pixel); }
         internal static Rectangle Rect(int x,int y,int w,int h) { return new Rectangle(S(x),S(y),S(w),S(h)); }
         internal static GraphicsPath Rounded(RectangleF bounds,float radius)
@@ -172,7 +172,7 @@ namespace NexusAnima240
             if(gameId!=null)
             {
                 var requested=Array.Find(Profile.All,p=>p.Id==gameId);
-                if(requested==null)throw new ArgumentException("不支持的游戏。");
+                if(requested==null)throw new ArgumentException(Strings.UnsupportedGame);
                 settings.SelectGame(requested);
             }
             settings.ResolveSelectedPath();
@@ -183,14 +183,14 @@ namespace NexusAnima240
             settingsButton=new IconButton("settings",Ui.Rect(289,9,34,34)){TabIndex=3};Controls.Add(settingsButton);
             var minimize=new IconButton("minimize",Ui.Rect(333,9,34,34)){TabIndex=4};Controls.Add(minimize);
             closeButton=new IconButton("close",Ui.Rect(371,9,34,34)){TabIndex=5};Controls.Add(closeButton);
-            tips.SetToolTip(settingsButton,"设置游戏路径");tips.SetToolTip(minimize,"最小化到托盘");
+            tips.SetToolTip(settingsButton,Strings.SetGamePath);tips.SetToolTip(minimize,Strings.MinimizeToTray);
             settingsButton.Click+=delegate {ShowSettings();};minimize.Click+=delegate {HideToTray();};closeButton.Click+=delegate {Close();};
 
             gameSelector=new GameSelector(Ui.Rect(24,71,368,58)){TabIndex=0};
             gameSelector.SelectedIndex=Array.IndexOf(Profile.All,settings.SelectedGame);Controls.Add(gameSelector);
-            tips.SetToolTip(gameSelector,"切换游戏");
+            tips.SetToolTip(gameSelector,Strings.SwitchGame);
 
-            fps=new FrameRateBox {AccessibleName="目标帧率",Text=settings.FrameRate.ToString(),TextAlign=HorizontalAlignment.Center,
+            fps=new FrameRateBox {AccessibleName=Strings.TargetFps,Text=settings.FrameRate.ToString(),TextAlign=HorizontalAlignment.Center,
                 Font=Ui.NumberFont(62),BorderStyle=BorderStyle.None,BackColor=Ui.Panel,ForeColor=Ui.Text,MaxLength=10,TabIndex=1};
             Controls.Add(fps);
             suffix=new Label {Text="FPS",Size=Ui.Rect(0,0,54,28).Size,TextAlign=ContentAlignment.MiddleLeft,
@@ -208,7 +208,7 @@ namespace NexusAnima240
             };
             suffix.Click+=delegate {FocusInput();};
             FitFrameRate();
-            start=new SoftButton("启动游戏",Ui.Rect(24,268,368,48),true,"play"){TabIndex=2};Controls.Add(start);
+            start=new SoftButton(Strings.Launch,Ui.Rect(24,268,368,48),true,"play"){TabIndex=2};Controls.Add(start);
             start.Click+=delegate {StartGame();};AcceptButton=start;
             status=Ui.Label("",20,326,376,24,12,Ui.Muted);
             status.TextAlign=ContentAlignment.MiddleCenter;Controls.Add(status);
@@ -228,7 +228,7 @@ namespace NexusAnima240
                 {
                     session.Stop();
                     if(!session.Restored && session.Lease!=null && session.Lease.WasWritten)
-                        MessageBox.Show(this,"恢复帧率未完成，请正常退出并重新打开游戏。",Text,MessageBoxButtons.OK,MessageBoxIcon.Information);
+                        MessageBox.Show(this,Strings.RestoreWarning,Text,MessageBoxButtons.OK,MessageBoxIcon.Information);
                     session.Dispose();session=null;
                 }
             };
@@ -237,8 +237,8 @@ namespace NexusAnima240
         {
             var game=settings.SelectedGame;
             fpsHint.Text=invalid?game.TargetError:game.TargetHint;fpsHint.ForeColor=invalid?Ui.Error:Ui.Muted;
-            tips.SetToolTip(closeButton,game.UsesRegistry?"退出工具 · 保留崩坏3帧率设置":"关闭并恢复游戏帧率");
-            Text=Brand.Name+" · "+game.Name;
+            tips.SetToolTip(closeButton,game.UsesRegistry?Strings.ExitAndKeep:Strings.ExitAndRestore);
+            Text=Brand.Name+" · "+game.DisplayName;
             Icon next=(Icon)Ui.IconFor(game).Clone();
             var previous=selectedGameIcon;selectedGameIcon=next;Icon=next;trayIcon.Icon=next;trayIcon.Text=Text;
             if(previous!=null)previous.Dispose();
@@ -251,7 +251,7 @@ namespace NexusAnima240
         private void UpdatePathStatus()
         {
             bool ready=GameLocator.IsGame(settings.GamePath,settings.SelectedGame);
-            SetStatus(ready?"启动后自动收起到托盘":"未找到游戏，请在设置中选择 "+settings.SelectedGame.ExeName,!ready);
+            SetStatus(ready?Strings.AutoHide:Strings.MissingGame(settings.SelectedGame.ExeName),!ready);
         }
         private void SwitchGame()
         {
@@ -262,7 +262,7 @@ namespace NexusAnima240
                 settings.SelectGame(Profile.All[gameSelector.SelectedIndex]);invalid=false;fps.Text=settings.FrameRate.ToString();
                 RefreshGameIdentity();UpdatePathStatus();Invalidate();settings.Save();
             }
-            catch(Exception e){SetStatus("切换失败，请悬停查看原因",true,e.Message);Files.Log(e.ToString());}
+            catch(Exception e){SetStatus(Strings.SwitchFailed,true,e.Message);Files.Log(e.ToString());}
         }
         private void FitFrameRate()
         {
@@ -375,7 +375,7 @@ namespace NexusAnima240
             settings.ResolveSelectedPath();
             if(!GameLocator.IsGame(settings.GamePath,settings.SelectedGame)){ShowSettings();if(!GameLocator.IsGame(settings.GamePath,settings.SelectedGame))return;}
             RefreshGameIdentity();
-            if(Ui.HasGame(settings.GamePath)){SetStatus("请先退出"+settings.SelectedGame.Name+"，再从这里启动",true);return;}
+            if(Ui.HasGame(settings.GamePath)){SetStatus(Strings.ExitFirst(settings.SelectedGame.DisplayName),true);return;}
             try
             {
                 settings.FrameRate=value;settings.Save();
@@ -384,10 +384,10 @@ namespace NexusAnima240
                     Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--launch-auto --fps "+value+" --game-id "+settings.SelectedGame.Id){UseShellExecute=true,Verb="runas",WorkingDirectory=AppDomain.CurrentDomain.BaseDirectory});
                     Close();return;
                 }
-                starting=true;start.Enabled=false;fps.ReadOnly=true;settingsButton.Enabled=false;gameSelector.Enabled=false;start.Text="正在启动…";
-                session=Session.Launch(settings.GamePath,value,delegate(string message){SetStatus("正在准备游戏…");Files.Log(message);},delegate {Application.DoEvents();return closing;});
+                starting=true;start.Enabled=false;fps.ReadOnly=true;settingsButton.Enabled=false;gameSelector.Enabled=false;start.Text=Strings.Starting;
+                session=Session.Launch(settings.GamePath,value,delegate(string message){SetStatus(Strings.Preparing);Files.Log(message);},delegate {Application.DoEvents();return closing;});
                 if(closing){session.Dispose();session=null;return;}
-                session.Start();start.Text="游戏运行中";UpdateSessionStatus();
+                session.Start();start.Text=Strings.Running;UpdateSessionStatus();
                 HideToTray();
             }
             catch(Exception e)
@@ -398,11 +398,11 @@ namespace NexusAnima240
                 {
                     if(trayIcon.Visible)ShowFromTray();
                     var win32=e as System.ComponentModel.Win32Exception;
-                    string reason=win32!=null && win32.NativeErrorCode==1223 ? "已取消管理员确认" :
-                        e.Message.Contains("指纹") || e.Message.Contains("版本") || e.Message.Contains("特征") ? "游戏版本不匹配，请更新工具" :
-                        e.Message.Contains("拒绝") || (win32!=null && win32.NativeErrorCode==5) ? "游戏访问被拒绝，请退出游戏后重试" :
-                        "启动失败，请悬停查看原因";
-                    SetStatus(reason,true,e.Message);start.Text="启动游戏";start.Enabled=true;fps.ReadOnly=false;settingsButton.Enabled=true;gameSelector.Enabled=true;
+                    string reason=win32!=null && win32.NativeErrorCode==1223 ? Strings.ElevationCanceled :
+                        e is GameVersionException ? Strings.VersionMismatch :
+                        e is UnauthorizedAccessException || (win32!=null && win32.NativeErrorCode==5) ? Strings.AccessDenied :
+                        Strings.LaunchFailed;
+                    SetStatus(reason,true,e.Message);start.Text=Strings.Launch;start.Enabled=true;fps.ReadOnly=false;settingsButton.Enabled=true;gameSelector.Enabled=true;
                 }
             }
             finally{starting=false;}
@@ -412,15 +412,15 @@ namespace NexusAnima240
             if(starting||session==null)return;
             try
             {
-                if(!session.Alive){bool persistent=session.Game.UsesRegistry;session.Stop();session.Dispose();session=null;start.Text="启动游戏";start.Enabled=true;fps.ReadOnly=false;settingsButton.Enabled=true;gameSelector.Enabled=true;SetStatus(persistent?"游戏已退出，帧率设置已保留":"游戏已退出");trayIcon.Text=Text;return;}
+                if(!session.Alive){bool persistent=session.Game.UsesRegistry;session.Stop();session.Dispose();session=null;start.Text=Strings.Launch;start.Enabled=true;fps.ReadOnly=false;settingsButton.Enabled=true;gameSelector.Enabled=true;SetStatus(persistent?Strings.GameClosedSaved:Strings.GameClosed);trayIcon.Text=Text;return;}
                 session.Tick();
                 UpdateSessionStatus();
             }
             catch(Exception e)
             {
                 Files.Log(e.ToString());string restore=session.Stop();session.Dispose();session=null;
-                start.Text="启动游戏";start.Enabled=true;fps.ReadOnly=false;settingsButton.Enabled=true;gameSelector.Enabled=true;
-                SetStatus("解锁已停止，请悬停查看原因",true,e.Message+"\n"+restore);
+                start.Text=Strings.Launch;start.Enabled=true;fps.ReadOnly=false;settingsButton.Enabled=true;gameSelector.Enabled=true;
+                SetStatus(Strings.UnlockStopped,true,e.Message+"\n"+restore);
                 trayIcon.Text=Text;
                 if(trayIcon.Visible)ShowFromTray();
             }
@@ -428,7 +428,7 @@ namespace NexusAnima240
         private void UpdateSessionStatus()
         {
             if(session==null || !session.Active)return;
-            status.Text=session.Game.UsesRegistry?"帧率设置已保存":"退出工具后恢复原帧率";
+            status.Text=session.Game.UsesRegistry?Strings.FrameRateSaved:Strings.RestoreOnExit;
             trayIcon.Text=Text+" · "+session.Target+" FPS";
         }
         internal void RenderPreview(string path)
@@ -449,47 +449,47 @@ namespace NexusAnima240
         internal SettingsForm(AppSettings value) : base(416,328)
         {
             settings=value;var game=settings.SelectedGame;
-            Text=Brand.Name+" · 设置 · "+game.Name;StartPosition=FormStartPosition.CenterParent;ShowInTaskbar=false;Icon=Ui.IconFor(game);
-            Controls.Add(Ui.Label("设置",24,9,200,34,16,Ui.Text,true));
+            Text=Brand.Name+" · "+Strings.Settings+" · "+game.DisplayName;StartPosition=FormStartPosition.CenterParent;ShowInTaskbar=false;Icon=Ui.IconFor(game);
+            Controls.Add(Ui.Label(Strings.Settings,24,9,200,34,16,Ui.Text,true));
             var close=new IconButton("close",Ui.Rect(371,9,34,34)){TabIndex=3};
             close.Click+=delegate {Close();};Controls.Add(close);CancelButton=close;
 
-            Controls.Add(Ui.Label(game.Name,57,68,166,28,15,Ui.Text,true));
+            Controls.Add(Ui.Label(game.DisplayName,57,68,166,28,15,Ui.Text,true));
             pathStatus=Ui.Label("",226,68,166,28,12,Ui.Muted);pathStatus.TextAlign=ContentAlignment.MiddleRight;Controls.Add(pathStatus);
             bool found=GameLocator.IsGame(settings.GamePath,game);
-            PathStatus(found?"已找到游戏":"未找到游戏",!found);
-            pathText=new TextBox {AccessibleName="游戏路径",Text=settings.GamePath??"",Bounds=Ui.Rect(37,118,342,58),
+            PathStatus(found?Strings.GameFound:Strings.GameNotFound,!found);
+            pathText=new TextBox {AccessibleName=Strings.GamePath,Text=settings.GamePath??"",Bounds=Ui.Rect(37,118,342,58),
                 Multiline=true,ReadOnly=true,BorderStyle=BorderStyle.None,BackColor=Ui.Subtle,ForeColor=Ui.Text,
                 Font=Ui.Font(13),WordWrap=true,TabIndex=2,ScrollBars=ScrollBars.None};
             Controls.Add(pathText);
             if(String.IsNullOrWhiteSpace(pathText.Text))
             {
                 pathText.Visible=false;
-                var empty=Ui.Label("请选择安装目录中的 "+game.ExeName,37,125,342,40,13,Ui.Muted);
+                var empty=Ui.Label(Strings.PathPlaceholder(game.ExeName),37,125,342,40,13,Ui.Muted);
                 empty.BackColor=Ui.Subtle;Controls.Add(empty);
                 pathText.TextChanged+=delegate {empty.Visible=false;pathText.Visible=true;};
             }
             Shown+=delegate {FitPath();};
             pathText.TextChanged+=delegate {FitPath();};
-            var auto=new SoftButton("自动识别",Ui.Rect(24,201,177,42),false,"detect"){TabIndex=0};Controls.Add(auto);
-            var browse=new SoftButton("选择游戏文件",Ui.Rect(213,201,179,42),false,"folder"){TabIndex=1};Controls.Add(browse);
+            var auto=new SoftButton(Strings.Detect,Ui.Rect(24,201,177,42),false,"detect"){TabIndex=0};Controls.Add(auto);
+            var browse=new SoftButton(Strings.Browse,Ui.Rect(213,201,179,42),false,"folder"){TabIndex=1};Controls.Add(browse);
             auto.Click+=delegate
             {
                 string detected=GameLocator.Detect(game);
-                if(detected==null){PathStatus("请手动选择 "+game.ExeName,true);return;}
-                SavePath(detected,"已找到游戏");
+                if(detected==null){PathStatus(Strings.SelectFile(game.ExeName),true);return;}
+                SavePath(detected,Strings.GameFound);
             };
             browse.Click+=delegate
             {
-                using(var dialog=new OpenFileDialog {Title="选择 "+game.ExeName,Filter=game.Name+" ("+game.ExeName+")|"+game.ExeName,CheckFileExists=true,Multiselect=false})
+                using(var dialog=new OpenFileDialog {Title=Strings.FileDialog(game.ExeName),Filter=game.DisplayName+" ("+game.ExeName+")|"+game.ExeName,CheckFileExists=true,Multiselect=false})
                 {
                     if(GameLocator.IsGame(settings.GamePath))dialog.InitialDirectory=Path.GetDirectoryName(settings.GamePath);
                     if(dialog.ShowDialog(this)!=DialogResult.OK)return;
-                    if(!GameLocator.IsGame(dialog.FileName,game)){PathStatus("请选择 "+game.ExeName,true);return;}
-                    SavePath(dialog.FileName,"路径已保存");
+                    if(!GameLocator.IsGame(dialog.FileName,game)){PathStatus(Strings.SelectFile(game.ExeName),true);return;}
+                    SavePath(dialog.FileName,Strings.PathSaved);
                 }
             };
-            Controls.Add(Ui.Label("开发者",24,281,100,26,13,Ui.Muted));
+            Controls.Add(Ui.Label(Strings.Developer,24,281,100,26,13,Ui.Muted));
             var developer=Ui.Label("MissPinkElf",185,281,207,26,14,Ui.Text);developer.TextAlign=ContentAlignment.MiddleRight;Controls.Add(developer);
         }
         private void FitPath()
@@ -509,7 +509,7 @@ namespace NexusAnima240
         private void SavePath(string path,string message)
         {
             try{settings.SetGamePath(path);settings.Save();pathText.Text=settings.GamePath;PathStatus(message,false);}
-            catch(Exception e){PathStatus("路径保存失败",true);Files.Log(e.Message);}
+            catch(Exception e){PathStatus(Strings.PathSaveFailed,true);Files.Log(e.Message);}
         }
         protected override void OnPaint(PaintEventArgs e)
         {

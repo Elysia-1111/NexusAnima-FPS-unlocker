@@ -27,8 +27,10 @@
 
 ## 快速上手
 
+工具启动时会读取 **Windows 显示语言**。无论 Windows 使用简体中文还是繁体中文，工具都显示**简体中文**。其他语言统一显示**英文**。更改 Windows 显示语言后，请从托盘退出工具，再重新打开。
+
 1. **下载与解压**
-   前往本仓库的 **[Releases](https://github.com/Elysia-1111/NexusAnima-FPS-unlocker/releases)** 页面查看已发布版本。v1.5.1 测试包名为 **`FireFly-Unlocker-MissPinkElf-v1.5.1.zip`**；若页面未列出，表示该版本尚未公开发布。将压缩包完整解压到独立文件夹，请放在游戏目录之外。
+   前往本仓库的 **[Releases](https://github.com/Elysia-1111/NexusAnima-FPS-unlocker/releases)** 页面查看已发布版本。v1.5.2 测试包名为 **`FireFly-Unlocker-MissPinkElf-v1.5.2.zip`**；若页面未列出，表示该版本尚未公开发布。将压缩包完整解压到独立文件夹，请放在游戏目录之外。
 2. **启动游戏**
    运行解压后的 **`FireFly Unlocker.exe`**，点击顶部的 **游戏图标或名称** 展开列表，选择游戏。点击中间的帧率数字，直接输入新值，再点击 **启动游戏**。崩坏3可输入 `300`、`360`、`480` 等有效正整数；其他游戏输入 1–240 的整数，如 `120`、`144`、`240`。
    *若弹出 Windows 管理员权限确认框，点击“是”即可（工具需要权限以写入帧率设置）。*

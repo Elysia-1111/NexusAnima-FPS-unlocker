@@ -1,8 +1,14 @@
-# v1.5.1 · A lighter interface
+# v1.5.2 · Automatic language selection
 
 **FireFly Unlocker** · Developer: **MissPinkElf**
 
-## Interface updates
+## Language support
+
+- FireFly Unlocker now uses **Simplified Chinese** when your Windows display language is Chinese, including Traditional Chinese. For all other display languages, it uses **English**.
+- The main window, game names, settings, tray menu and messages follow the same language. If you change the Windows display language, exit the app from the system tray and reopen it.
+- Each game keeps its saved path and frame rate.
+
+## Interface updates in v1.5.1
 
 - The app is now called FireFly Unlocker. The main window and settings use a light theme, with a sky blue to mint green gradient on the launch button.
 - Click the game icon or name at the top to see all five games. A checkmark shows the current selection. Use the arrow keys to navigate, Enter to confirm or Esc to cancel.
@@ -17,17 +23,17 @@
 - Honkai Impact 3rd's original graphics settings are backed up automatically before changes. If the tool cannot create the game process, it rolls back that frame-rate change. Once launch succeeds, the settings stay saved after the tool exits. The other games retain their existing background maintenance and restoration behavior.
 - Automatic hiding in the tray after launch, right-click Exit, automatic path detection and manual path selection are retained. Long frame-rate values now fit in the input field.
 
-The interface and game switching were checked at 100%, 125%, 150% and 200% scaling. In v1.5, the installed Honkai Impact 3rd settings were verified through a **300 → 480 → 300** write-and-restore check, with other graphics settings unchanged. **Actual in-game FPS was not tested for Honkai Impact 3rd in this update; Genshin Impact and Star Rail also remain pending in-game testing.** Nexus Anima and Petit Planet were previously verified in-game.
+The English and Simplified Chinese interfaces were checked at 100%, 125%, 150% and 200% scaling. In v1.5, the installed Honkai Impact 3rd settings were verified through a **300 → 480 → 300** write-and-restore check, with other graphics settings unchanged. **Actual in-game FPS was not tested for Honkai Impact 3rd in this update; Genshin Impact and Star Rail also remain pending in-game testing.** Nexus Anima and Petit Planet were previously verified in-game.
 
 The tool changes the frame-rate limit. Actual FPS still depends on PC performance, graphics settings and V-Sync.
 
 ## Download and use
 
-1. Obtain **`FireFly-Unlocker-MissPinkElf-v1.5.1.zip`** and extract the entire archive. If it is not listed in GitHub Releases, this test version has not been published yet.
+1. Obtain **`FireFly-Unlocker-MissPinkElf-v1.5.2.zip`** and extract the entire archive. If it is not listed in GitHub Releases, this test version has not been published yet.
 2. Exit the game and the old tool normally. Replace the files in the existing tool folder, keeping its `data` folder. Keep the tool outside the game folder.
 3. Run **`FireFly Unlocker.exe`** and select a game from the main window's **game dropdown**.
 4. If the path is not found, click the gear icon and select the appropriate file: **`BH3.exe`** for Honkai Impact 3rd, **`YuanShen.exe`** for Genshin Impact, **`StarRail.exe`** for Star Rail, **`NexusAnima.exe`** for Nexus Anima, or **`PetitPlanet.exe`** for Petit Planet.
-5. Enter a valid positive whole number for Honkai Impact 3rd, or a whole number from `1–240` for the other games. Click **启动游戏 (Launch game)** and allow administrator permission when Windows prompts you. Switching games is disabled during launch and while the game is running.
+5. Enter a valid positive whole number for Honkai Impact 3rd, or a whole number from `1–240` for the other games. Click **Launch game** and allow administrator permission when Windows prompts you. Switching games is disabled during launch and while the game is running.
 
 If Honkai Impact 3rd's graphics settings cannot be found, open the game normally, save its graphics settings once, then exit before using this tool. Original settings are saved in **`data\registry-backups`**. To restore them, exit the game and the tool, then double-click the `.reg` backup from the desired time and confirm the import. This restores the full graphics settings from that backup.
 

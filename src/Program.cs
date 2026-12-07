@@ -41,18 +41,19 @@ namespace NexusAnima240
         {
             int i = Array.IndexOf(args, key);
             if (i < 0) return fallback;
-            if (i + 1 == args.Length) throw new ArgumentException(key + " 缺少参数。");
+            if (i + 1 == args.Length) throw new ArgumentException(Strings.MissingArgument(key));
             return args[i + 1];
         }
         internal static int ParseTarget(string[] args,GameProfile game=null)
         {
             int target = Int32.Parse(Option(args, "--fps", "240"));
-            if (game==null ? target<1 || target>Profile.MaxFps : !game.AcceptsTarget(target)) throw new ArgumentException(game==null?"帧率必须是 1–240 之间的整数。":game.TargetError);
+            if (game==null ? target<1 || target>Profile.MaxFps : !game.AcceptsTarget(target)) throw new ArgumentException(game==null?Strings.FrameRange:game.TargetError);
             return target;
         }
 
         [STAThread] private static int Main(string[] args)
         {
+            Strings.Initialize();
             Files.Initialize();
             try
             {
@@ -64,7 +65,7 @@ namespace NexusAnima240
                 Ui.Initialize();
                 var settings=AppSettings.Load();string gameId=Option(args,"--game-id",settings.SelectedGame.Id);
                 var selected=Array.Find(Profile.All,p=>p.Id==gameId);
-                if(selected==null)throw new ArgumentException("不支持的游戏。");
+                if(selected==null)throw new ArgumentException(Strings.UnsupportedGame);
                 int? fps=args.Contains("--fps") ? (int?)ParseTarget(args,selected) : null;
                 using (var form=new MainForm(args.Contains("--launch-auto"),fps,gameId))
                 {
@@ -86,13 +87,13 @@ namespace NexusAnima240
             try
             {
                 int seconds = Int32.Parse(Option(args, "--seconds", "180"));
-                if (seconds < 1 || seconds > 600) throw new ArgumentException("测试持续时间须为 1–600 秒。");
+                if (seconds < 1 || seconds > 600) throw new ArgumentException(Strings.TestDuration);
                 var settings=AppSettings.Load();settings.ResolveSelectedPath();
                 string gamePath=Option(args,"--game-path",settings.GamePath);var game=Profile.ForExecutable(gamePath);
                 report.RequestedTarget=ParseTarget(args,game);
                 session=Session.Launch(gamePath,report.RequestedTarget,Files.Log,delegate { return false; });
                 report.RestoreRequired=!session.Game.UsesRegistry;if(!report.RestoreRequired)report.Mode="launch-run-registry";
-                report.EngineHash=session.Game.EngineHash;report.GameName=session.Game.Name;report.GameVersion=session.Game.Version;
+                report.EngineHash=session.Game.EngineHash;report.GameName=session.Game.DisplayName;report.GameVersion=session.Game.Version;
                 report.ProcessId=session.Pid;
                 Thread.Sleep(2500);
                 report.BeforeFps=Rtss.ReadFps(session.Pid);
@@ -131,7 +132,7 @@ namespace NexusAnima240
                         report.OriginalTarget=session.OriginalTarget;
                         if (session.Alive && report.Restored && session.Worker!=null) report.AfterRestoreTarget=session.Worker.Current;
                     }
-                    catch(Exception e) { report.Error=(report.Error==null ? "" : report.Error+"; ")+"结束验证时："+e.Message; Files.Log(e.ToString()); }
+                    catch(Exception e) { report.Error=(report.Error==null ? "" : report.Error+"; ")+Strings.TestEndError(e.Message); Files.Log(e.ToString()); }
                     finally
                     {
                         report.WorkerWrites=session.WriteCount;

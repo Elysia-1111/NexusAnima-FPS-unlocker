@@ -11,7 +11,7 @@ $source=Join-Path $repositoryRoot 'src'
 $profileFile=Join-Path $repositoryRoot 'profiles.json'
 $executable=Join-Path $testOutput 'RegistryTests.exe'
 $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-& $compiler /nologo /target:exe /platform:x64 /optimize+ /utf8output "/out:$executable" "/resource:$profileFile,profiles.json" /reference:System.dll /reference:System.Core.dll /reference:System.Runtime.Serialization.dll /reference:System.Web.Extensions.dll (Join-Path $PSScriptRoot 'RegistryTests.cs') "$source\RegistryFrameSettings.cs" "$source\Native.cs" "$source\Profile.cs" "$source\Session.cs" "$source\WorkerBridge.cs"
+& $compiler /nologo /target:exe /platform:x64 /optimize+ /utf8output "/out:$executable" "/resource:$profileFile,profiles.json" /reference:System.dll /reference:System.Core.dll /reference:System.Runtime.Serialization.dll /reference:System.Web.Extensions.dll (Join-Path $PSScriptRoot 'RegistryTests.cs') "$source\RegistryFrameSettings.cs" "$source\Native.cs" "$source\Profile.cs" "$source\Strings.cs" "$source\Session.cs" "$source\WorkerBridge.cs"
 if($LASTEXITCODE -ne 0){throw 'Registry tests compilation failed.'}
 & $executable | Tee-Object -FilePath (Join-Path $testOutput 'RegistryTests.txt')
 if($LASTEXITCODE -ne 0){throw 'Registry tests failed.'}

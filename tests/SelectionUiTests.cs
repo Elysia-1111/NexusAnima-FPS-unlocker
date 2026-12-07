@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Globalization;
+using System.Threading;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
@@ -19,7 +21,7 @@ namespace NexusAnima240
         private static void CheckSelection(MainForm form,GameProfile game,string path)
         {
             var settings=Field<AppSettings>(form,"settings");
-            Check(form.Text=="FireFly Unlocker · "+game.Name && Field<GameSelector>(form,"gameSelector").Text==game.Name,"Window or header title does not match the selection");
+            Check(form.Text=="FireFly Unlocker · "+game.DisplayName && Field<GameSelector>(form,"gameSelector").Text==game.DisplayName,"Window or header title does not match the selection");
             Check(settings.SelectedGame==game && settings.GamePath==path,"Selection did not activate its own saved path");
             var expected=Ui.IconFor(game);
             Check(IconBytes(form.Icon)==IconBytes(expected),"Window icon does not match the game");
@@ -28,9 +30,45 @@ namespace NexusAnima240
             using(var dialog=new SettingsForm(settings))
             {
                 Check(dialog.Controls.OfType<TextBox>().Single().Text==path,"Settings displays the other game's path");
-                Check(dialog.Controls.OfType<Label>().Any(x=>x.Text==game.Name),"Settings is missing the selected game's name");
+                Check(dialog.Controls.OfType<Label>().Any(x=>x.Text==game.DisplayName),"Settings is missing the selected game's name");
                 Check(IconBytes(dialog.Icon)==IconBytes(expected),"Settings icon does not match the game");
             }
+        }
+        private static void CheckLanguages(GameProfile nexus)
+        {
+            var thread=Thread.CurrentThread;
+            var ui=thread.CurrentUICulture;var region=thread.CurrentCulture;
+            try
+            {
+                // Each row uses an intentionally unrelated regional format.
+                foreach(string locale in new[]{"zh","zh-CN","zh-SG","zh-Hans","zh-CHS","zh-TW","zh-HK","zh-MO","zh-Hant","zh-CHT","en-US","ja-JP","de-DE","fr-FR"})
+                {
+                    bool chinese=locale=="zh" || locale.StartsWith("zh-",StringComparison.Ordinal);
+                    thread.CurrentCulture=CultureInfo.GetCultureInfo(chinese?"en-US":"zh-CN");
+                    thread.CurrentUICulture=CultureInfo.GetCultureInfo(locale);
+                    Strings.Initialize();
+                    Check(thread.CurrentUICulture.Name==(chinese?"zh-CN":"en-US"),locale+" UI language");
+                    Check(thread.CurrentCulture.Name==(chinese?"en-US":"zh-CN"),locale+" regional format changed");
+                    Check(Profile.All.All(g=>g.DisplayName==(chinese?g.Name:g.EnglishName)),locale+" game titles");
+                    Check(nexus.TargetError==(chinese?"请输入 1–240 之间的整数":"Enter a whole number from 1 to 240"),locale+" input validation");
+                    string game=chinese?"崩坏：因缘精灵":"Honkai: Nexus Anima";
+                    string launch=chinese?"启动游戏":"Launch game";
+                    string exit=chinese?"退出":"Exit";
+                    string detect=chinese?"自动识别":"Auto-detect";
+                    using(var form=new MainForm(false,137,nexus.Id))
+                    {
+                        Check(Field<SoftButton>(form,"start").Text==launch,locale+" launch label");
+                        Check(Field<NotifyIcon>(form,"trayIcon").Text=="FireFly Unlocker · "+game,locale+" tray tooltip");
+                        Check(Field<ContextMenuStrip>(form,"trayMenu").Items[2].Text==exit,locale+" tray action");
+                        var selector=Field<GameSelector>(form,"gameSelector");
+                        Check(selector.Text==game && Field<ContextMenuStrip>(selector,"popup").Items[selector.SelectedIndex].Text==game,locale+" game name");
+                        using(var dialog=new SettingsForm(Field<AppSettings>(form,"settings")))
+                            Check(dialog.Controls.OfType<SoftButton>().Any(x=>x.Text==detect),locale+" settings action");
+                    }
+                }
+                Console.WriteLine("PASS: All Chinese display languages use Simplified Chinese. Other languages use English regardless of regional format.");
+            }
+            finally{thread.CurrentUICulture=ui;thread.CurrentCulture=region;}
         }
         private static void Snapshot(MainForm form,string path)
         {
@@ -58,6 +96,7 @@ namespace NexusAnima240
                     if(game.EngineName!=game.ExeName)File.WriteAllText(game.EnginePath(paths[game.Id]),"owned UI fixture");
                 }
                 new AppSettings{SelectedGameId=planet.Id,GamePath=paths[planet.Id],GamePaths=paths,FrameRate=137}.Save();
+                CheckLanguages(nexus);
                 using(var form=new MainForm(false,137))
                 {
                     var selector=form.Controls.OfType<GameSelector>().Single();
@@ -91,7 +130,7 @@ namespace NexusAnima240
                     Check(Field<TextBox>(form,"fps").Text=="137","Honkai 3 frame rate leaked to a capped game");
                     Check(Field<Label>(form,"fpsHint").Text.Contains("240"),"Other game's cap hint disappeared");
                     selector.SelectedIndex=Array.IndexOf(Profile.All,honkai);
-                    Check(Field<TextBox>(form,"fps").Text=="480" && Field<Label>(form,"fpsHint").Text.Contains("不设"),"Honkai 3 lost its uncapped frame rate");
+                    Check(Field<TextBox>(form,"fps").Text=="480" && Field<Label>(form,"fpsHint").Text==honkai.TargetHint,"Honkai 3 lost its uncapped frame rate");
                     Field<TextBox>(form,"fps").Text=Int32.MaxValue.ToString();Snapshot(form,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"honkai-large-fps.png"));
                     Field<TextBox>(form,"fps").Text="480";Snapshot(form,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"honkai-impact-3rd-selection.png"));
                     selector.SelectedIndex=Array.IndexOf(Profile.All,planet);
