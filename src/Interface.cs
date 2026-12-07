@@ -21,7 +21,6 @@ namespace NexusAnima240
         internal static readonly Color Muted=Color.FromArgb(101,114,132);
         internal static readonly Color Accent=Color.FromArgb(22,110,115);
         internal static readonly Color Line=Color.FromArgb(220,230,234);
-        internal static readonly Color Outline=Color.FromArgb(142,194,201);
         internal static readonly Color Error=Color.FromArgb(180,54,49);
         internal static LinearGradientBrush Gradient(RectangleF bounds,bool soft=false,bool hovered=false,bool pressed=false,bool lineArt=false)
         {

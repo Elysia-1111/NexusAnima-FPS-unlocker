@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
 namespace NexusAnima240
@@ -100,8 +101,25 @@ namespace NexusAnima240
         protected override void OnPaint(PaintEventArgs e)
         {
             var g=e.Graphics;g.Clear(Parent.BackColor);
-            bool active=popup.Visible || (Focused && ShowFocusCues);
-            Ui.Surface(g,ClientRectangle,10,hovered && Enabled?Ui.Subtle:Ui.Panel,active?Ui.Accent:hovered && Enabled?Ui.Outline:Ui.Line);
+            bool active=Enabled && (popup.Visible || (Focused && ShowFocusCues));
+            if(active || (hovered && Enabled))
+            {
+                // Keep the highlight inside the control, including at fractional DPI.
+                var saved=g.Save();
+                g.SmoothingMode=SmoothingMode.AntiAlias;
+                g.PixelOffsetMode=PixelOffsetMode.Half;
+                float stroke=Ui.Scale*(active?1.6f:1f);
+                var bounds=new RectangleF(stroke/2,stroke/2,Width-stroke,Height-stroke);
+                using(var path=Ui.Rounded(bounds,Ui.S(10)-stroke/2))
+                using(var gradient=Ui.Gradient(ClientRectangle))
+                using(var pen=new Pen(gradient,stroke))
+                {
+                    if(hovered && !active)using(var fill=new SolidBrush(Ui.Subtle))g.FillPath(fill,path);
+                    g.DrawPath(pen,path);
+                }
+                g.Restore(saved);
+            }
+            else Ui.Surface(g,ClientRectangle,10,Ui.Panel,Ui.Line);
             if(selectedIndex<0)return;
             Ui.DrawGameIcon(g,Profile.All[selectedIndex],Ui.Rect(12,10,38,38));
             TextRenderer.DrawText(g,Text,Font,new Rectangle(Ui.S(63),0,Width-Ui.S(106),Height),Enabled?Ui.Text:Ui.Muted,Ui.CaptionFlags|TextFormatFlags.EndEllipsis);
