@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace NexusAnima240
@@ -8,19 +9,26 @@ namespace NexusAnima240
     // One selector serves as the game heading and as the only game switcher.
     internal sealed class GameSelector : Control
     {
+        // The menu order is independent of installation detection and the saved game ID.
+        private static readonly GameProfile[] Games=Profile.All.OrderBy(g=>g.MenuOrder).ToArray();
         private readonly ContextMenuStrip popup;
         private bool hovered,ignoreDismissClick;
         private int selectedIndex=-1;
         internal event EventHandler SelectedIndexChanged;
+        internal GameProfile SelectedGame
+        {
+            get {return selectedIndex<0 ? null : Games[selectedIndex];}
+            set {SelectedIndex=Array.IndexOf(Games,value);}
+        }
         internal int SelectedIndex
         {
             get {return selectedIndex;}
             set
             {
                 if(value==selectedIndex)return;
-                if(value<0 || value>=Profile.All.Length)throw new ArgumentOutOfRangeException("value");
+                if(value<0 || value>=Games.Length)throw new ArgumentOutOfRangeException("value");
                 selectedIndex=value;
-                Text=Profile.All[value].DisplayName;
+                Text=SelectedGame.DisplayName;
                 AccessibleName=Strings.SelectedGame(Text);
                 for(int i=0;i<popup.Items.Count;i++)((ToolStripMenuItem)popup.Items[i]).Checked=i==value;
                 Invalidate();
@@ -36,13 +44,13 @@ namespace NexusAnima240
             popup=new ContextMenuStrip {
                 ShowCheckMargin=false,ShowImageMargin=false,BackColor=Ui.Panel,
                 DropShadowEnabled=true,AutoSize=false,
-                Size=new Size(Width,Ui.S(44)*Profile.All.Length+margin*2),
+                Size=new Size(Width,Ui.S(44)*Games.Length+margin*2),
                 Renderer=new GameListRenderer(),Font=Ui.Font(14),AccessibleName=Strings.SelectGame
             };
-            for(int i=0;i<Profile.All.Length;i++)
+            for(int i=0;i<Games.Length;i++)
             {
                 int index=i;
-                var row=new GameItem(Profile.All[i]) {AutoSize=false,Size=new Size(Width,Ui.S(44)),Margin=Padding.Empty,Padding=Padding.Empty};
+                var row=new GameItem(Games[i]) {AutoSize=false,Size=new Size(Width,Ui.S(44)),Margin=Padding.Empty,Padding=Padding.Empty};
                 row.Click+=delegate {SelectedIndex=index;};
                 popup.Items.Add(row);
             }
@@ -88,9 +96,9 @@ namespace NexusAnima240
             {
                 case Keys.Space:case Keys.Enter:case Keys.F4:case Keys.Alt|Keys.Down:OpenMenu();return true;
                 case Keys.Up:case Keys.Left:SelectedIndex=Math.Max(0,selectedIndex-1);return true;
-                case Keys.Down:case Keys.Right:SelectedIndex=Math.Min(Profile.All.Length-1,selectedIndex+1);return true;
+                case Keys.Down:case Keys.Right:SelectedIndex=Math.Min(Games.Length-1,selectedIndex+1);return true;
                 case Keys.Home:SelectedIndex=0;return true;
-                case Keys.End:SelectedIndex=Profile.All.Length-1;return true;
+                case Keys.End:SelectedIndex=Games.Length-1;return true;
             }
             return base.ProcessCmdKey(ref msg,keyData);
         }
@@ -121,7 +129,7 @@ namespace NexusAnima240
             }
             else Ui.Surface(g,ClientRectangle,10,Ui.Panel,Ui.Line);
             if(selectedIndex<0)return;
-            Ui.DrawGameIcon(g,Profile.All[selectedIndex],Ui.Rect(12,10,38,38));
+            Ui.DrawGameIcon(g,SelectedGame,Ui.Rect(12,10,38,38));
             TextRenderer.DrawText(g,Text,Font,new Rectangle(Ui.S(63),0,Width-Ui.S(106),Height),Enabled?Ui.Text:Ui.Muted,Ui.CaptionFlags|TextFormatFlags.EndEllipsis);
             Glyph.Draw(g,popup.Visible?"up":"down",Width-Ui.S(24),Height/2f,active?Ui.Accent:Ui.Muted);
         }

@@ -187,7 +187,7 @@ namespace NexusAnima240
             settingsButton.Click+=delegate {ShowSettings();};minimize.Click+=delegate {HideToTray();};closeButton.Click+=delegate {Close();};
 
             gameSelector=new GameSelector(Ui.Rect(24,71,368,58)){TabIndex=0};
-            gameSelector.SelectedIndex=Array.IndexOf(Profile.All,settings.SelectedGame);Controls.Add(gameSelector);
+            gameSelector.SelectedGame=settings.SelectedGame;Controls.Add(gameSelector);
             tips.SetToolTip(gameSelector,Strings.SwitchGame);
 
             fps=new FrameRateBox {AccessibleName=Strings.TargetFps,Text=settings.FrameRate.ToString(),TextAlign=HorizontalAlignment.Center,
@@ -255,11 +255,11 @@ namespace NexusAnima240
         }
         private void SwitchGame()
         {
-            if(starting || session!=null || gameSelector.SelectedIndex<0)return;
+            if(starting || session!=null || gameSelector.SelectedGame==null)return;
             try
             {
                 int value;if(Int32.TryParse(fps.Text,out value)&&settings.SelectedGame.AcceptsTarget(value))settings.FrameRate=value;
-                settings.SelectGame(Profile.All[gameSelector.SelectedIndex]);invalid=false;fps.Text=settings.FrameRate.ToString();
+                settings.SelectGame(gameSelector.SelectedGame);invalid=false;fps.Text=settings.FrameRate.ToString();
                 RefreshGameIdentity();UpdatePathStatus();Invalidate();settings.Save();
             }
             catch(Exception e){SetStatus(Strings.SwitchFailed,true,e.Message);Files.Log(e.ToString());}

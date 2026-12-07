@@ -17,6 +17,7 @@ namespace NexusAnima240
     {
 #pragma warning disable 0649 // Populated by DataContractJsonSerializer from the embedded catalog.
         [DataMember] internal string Id, Name, EnglishName, Version, ExeName, EngineHash, ExeHash;
+        [DataMember] internal int MenuOrder;
         [DataMember] internal string EngineName, InstallFolder;
         [DataMember] internal string UnlockMode, RegistryPath, RegistryValueName;
         [DataMember] internal string[] DefaultPaths, CodeHex;

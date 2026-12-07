@@ -1,6 +1,7 @@
 [
   {
     "Id": "nexus-anima",
+    "MenuOrder": 5,
     "Name": "崩坏：因缘精灵",
     "EnglishName": "Honkai: Nexus Anima",
     "Version": "0.75.0",
@@ -27,6 +28,7 @@
   },
   {
     "Id": "petit-planet",
+    "MenuOrder": 4,
     "Name": "星布谷地",
     "EnglishName": "Petit Planet",
     "Version": "1.0.0",
@@ -53,6 +55,7 @@
   },
   {
     "Id": "star-rail",
+    "MenuOrder": 3,
     "Name": "崩坏：星穹铁道",
     "EnglishName": "Honkai: Star Rail",
     "Version": "4.7.0",
@@ -81,6 +84,7 @@
   },
   {
     "Id": "genshin",
+    "MenuOrder": 2,
     "Name": "原神",
     "EnglishName": "Genshin Impact",
     "Version": "7.2.0",
@@ -109,6 +113,7 @@
   },
   {
     "Id": "honkai-impact-3rd",
+    "MenuOrder": 1,
     "Name": "崩坏3",
     "EnglishName": "Honkai Impact 3rd",
     "Version": "9.2.0",

@@ -19,10 +19,10 @@ After the game starts, the tool hides in the system tray. **Honkai Impact 3rd's 
 | Game | Installation version | Verification status |
 | --- | --- | --- |
 | Honkai Impact 3rd (mainland China client) | 9.2.0 | Settings write, backup and restoration verified; in-game testing pending |
-| Honkai: Nexus Anima | 0.75.0 (third playtest package) | Verified in the game |
-| Petit Planet | 1.0.0 | Verified in the game |
-| Honkai: Star Rail (mainland China client) | 4.7.0 | Installation files matched and local tests passed; in-game testing pending |
 | Genshin Impact (mainland China client) | 7.2.0 | Installation files matched and local tests passed; in-game testing pending |
+| Honkai: Star Rail (mainland China client) | 4.7.0 | Installation files matched and local tests passed; in-game testing pending |
+| Petit Planet | 1.0.0 | Verified in the game |
+| Honkai: Nexus Anima | 0.75.0 (third playtest package) | Verified in the game |
 
 Honkai Impact 3rd support depends on the format of its saved graphics settings. If the tool cannot find them, open the game normally, save its graphics settings once, then exit the game before using the tool. The other four games require matching installation files; the tool refuses to modify unsupported versions. International client packages are not included.
 
@@ -56,10 +56,10 @@ If the tool cannot automatically find the game:
 | Game | File to select | Typical folder |
 | --- | --- | --- |
 | Honkai Impact 3rd | `BH3.exe` | `Honkai Impact 3rd Game` |
-| Honkai: Nexus Anima | `NexusAnima.exe` | `NexusAnima Game` |
-| Petit Planet | `PetitPlanet.exe` | `PetitPlanet Game` |
-| Honkai: Star Rail | `StarRail.exe` | `Star Rail Game` |
 | Genshin Impact | `YuanShen.exe` | `Genshin Impact Game` |
+| Honkai: Star Rail | `StarRail.exe` | `Star Rail Game` |
+| Petit Planet | `PetitPlanet.exe` | `PetitPlanet Game` |
+| Honkai: Nexus Anima | `NexusAnima.exe` | `NexusAnima Game` |
 
 **Switching games:** Exit the game currently being unlocked, then choose another game from the main window's **game dropdown**. The tool uses that game's saved path and frame rate. On first selection, it tries to find the game automatically; if it cannot, select the path manually in Settings. The main window's name, window icon and tray icon update together. A high frame rate saved for Honkai Impact 3rd does not affect the other games' 240 FPS cap. The tool manages one game at a time; switching is temporarily disabled during launch and while the game is running.
 

@@ -13,6 +13,7 @@ namespace NexusAnima240
 {
     internal static class SelectionUiTests
     {
+        private static readonly string[] MenuFiles={"BH3.exe","YuanShen.exe","StarRail.exe","PetitPlanet.exe","NexusAnima.exe"};
         private static void Check(bool value,string message){if(!value)throw new Exception(message);}
         private static T Field<T>(object value,string name)
         {return (T)value.GetType().GetField(name,BindingFlags.NonPublic|BindingFlags.Instance).GetValue(value);}
@@ -61,7 +62,9 @@ namespace NexusAnima240
                         Check(Field<NotifyIcon>(form,"trayIcon").Text=="FireFly Unlocker · "+game,locale+" tray tooltip");
                         Check(Field<ContextMenuStrip>(form,"trayMenu").Items[2].Text==exit,locale+" tray action");
                         var selector=Field<GameSelector>(form,"gameSelector");
-                        Check(selector.Text==game && Field<ContextMenuStrip>(selector,"popup").Items[selector.SelectedIndex].Text==game,locale+" game name");
+                        var items=Field<ContextMenuStrip>(selector,"popup").Items.Cast<ToolStripMenuItem>().ToArray();
+                        Check(items.Select(item=>item.Text).SequenceEqual(MenuFiles.Select(file=>Profile.ForExecutable(file).DisplayName)),locale+" game order");
+                        Check(selector.Text==game && selector.SelectedIndex==4 && items[4].Checked,locale+" game selection");
                         using(var dialog=new SettingsForm(Field<AppSettings>(form,"settings")))
                             Check(dialog.Controls.OfType<SoftButton>().Any(x=>x.Text==detect),locale+" settings action");
                     }
@@ -101,39 +104,43 @@ namespace NexusAnima240
                 {
                     var selector=form.Controls.OfType<GameSelector>().Single();
                     CheckSelection(form,planet,paths[planet.Id]);
-                    Check(selector.SelectedIndex==Array.IndexOf(Profile.All,planet),"Initial dropdown selection is wrong");
+                    Check(selector.SelectedIndex==3,"Initial dropdown selection is wrong");
                     Console.WriteLine("PASS: the saved game initializes the dropdown, window, settings and tray identity.");
                     string planetIcon=IconBytes(form.Icon);
-                    selector.SelectedIndex=Array.IndexOf(Profile.All,nexus);
+                    selector.SelectedGame=nexus;
                     CheckSelection(form,nexus,paths[nexus.Id]);
                     Check(IconBytes(form.Icon)!=planetIcon,"Both games use the same icon");
                     Snapshot(form,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"nexus-selection.png"));
-                    selector.SelectedIndex=Array.IndexOf(Profile.All,planet);
+                    selector.SelectedGame=planet;
                     CheckSelection(form,planet,paths[planet.Id]);
                     Snapshot(form,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"planet-selection.png"));
                     Check(Field<TextBox>(form,"fps").Text=="137","Switching changed the entered FPS");
                     Console.WriteLine("PASS: changing the real dropdown updates each game's title, icons and path while preserving the FPS.");
                     var iconSet=new HashSet<string>();
-                    foreach(var game in Profile.All)
+                    var menu=Field<ContextMenuStrip>(selector,"popup");
+                    for(int i=0;i<MenuFiles.Length;i++)
                     {
-                        selector.SelectedIndex=Array.IndexOf(Profile.All,game);
+                        var game=Profile.ForExecutable(MenuFiles[i]);
+                        menu.Items[i].PerformClick();
+                        Check(selector.SelectedIndex==i && selector.SelectedGame==game,"Wrong game for menu row "+i);
+                        Check(menu.Items.Cast<ToolStripMenuItem>().Single(row=>row.Checked)==menu.Items[i],"Wrong checkmark for menu row "+i);
                         CheckSelection(form,game,paths[game.Id]);
                         Check(iconSet.Add(IconBytes(form.Icon)),"Two games share the same icon");
                         Snapshot(form,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,game.Id+"-selection.png"));
                     }
-                    selector.SelectedIndex=Array.IndexOf(Profile.All,planet);
-                    Console.WriteLine("PASS: all five games use their own paths, titles and distinct icons.");
+                    selector.SelectedGame=planet;
+                    Console.WriteLine("PASS: menu clicks select Honkai Impact 3rd, Genshin, Star Rail, Petit Planet and Nexus Anima in order, with matching paths, titles, icons and checkmarks.");
                     var honkai=Profile.ForExecutable("BH3.exe");
-                    selector.SelectedIndex=Array.IndexOf(Profile.All,honkai);
+                    selector.SelectedGame=honkai;
                     Field<TextBox>(form,"fps").Text="480";
-                    selector.SelectedIndex=Array.IndexOf(Profile.All,nexus);
+                    selector.SelectedGame=nexus;
                     Check(Field<TextBox>(form,"fps").Text=="137","Honkai 3 frame rate leaked to a capped game");
                     Check(Field<Label>(form,"fpsHint").Text.Contains("240"),"Other game's cap hint disappeared");
-                    selector.SelectedIndex=Array.IndexOf(Profile.All,honkai);
+                    selector.SelectedGame=honkai;
                     Check(Field<TextBox>(form,"fps").Text=="480" && Field<Label>(form,"fpsHint").Text==honkai.TargetHint,"Honkai 3 lost its uncapped frame rate");
                     Field<TextBox>(form,"fps").Text=Int32.MaxValue.ToString();Snapshot(form,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"honkai-large-fps.png"));
                     Field<TextBox>(form,"fps").Text="480";Snapshot(form,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"honkai-impact-3rd-selection.png"));
-                    selector.SelectedIndex=Array.IndexOf(Profile.All,planet);
+                    selector.SelectedGame=planet;
                     Console.WriteLine("PASS: Honkai 3 retains 480 FPS independently and large positive integers fit the input.");
                     var saved=AppSettings.Load();
                     Check(Profile.All.All(game=>saved.GamePaths[game.Id]==paths[game.Id]),"A game path was lost during the full selection round trip");
@@ -142,15 +149,15 @@ namespace NexusAnima240
                 using(var reopened=new MainForm(false,AppSettings.Load().FrameRate))
                 {
                     CheckSelection(reopened,planet,paths[planet.Id]);
-                    Check(reopened.Controls.OfType<GameSelector>().Single().SelectedIndex==Array.IndexOf(Profile.All,planet),"Reopening lost the last selection");
-                    reopened.Controls.OfType<GameSelector>().Single().SelectedIndex=Array.IndexOf(Profile.All,nexus);
+                    Check(reopened.Controls.OfType<GameSelector>().Single().SelectedIndex==3,"Reopening lost the last selection");
+                    reopened.Controls.OfType<GameSelector>().Single().SelectedGame=nexus;
                     CheckSelection(reopened,nexus,paths[nexus.Id]);
                 }
                 Console.WriteLine("PASS: reopening retains the last game and both custom paths.");
                 using(var explicitSelection=new MainForm(false,137,planet.Id))
                 {
                     CheckSelection(explicitSelection,planet,paths[planet.Id]);
-                    Check(explicitSelection.Controls.OfType<GameSelector>().Single().SelectedIndex==Array.IndexOf(Profile.All,planet),"Explicit launch selection does not reach the dropdown");
+                    Check(explicitSelection.Controls.OfType<GameSelector>().Single().SelectedIndex==3,"Explicit launch selection does not reach the dropdown");
                 }
                 Console.WriteLine("PASS: the explicit launch game overrides a different saved selection without losing its path.");
                 return 0;
