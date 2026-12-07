@@ -50,10 +50,13 @@ namespace NexusAnima240
                         }
                         break;
                     case "gauge":
-                        p.Width=2;graphics.DrawArc(p,-9,-8,18,18,150,240);
-                        graphics.DrawLine(p,-7.8f,5.5f,7.8f,5.5f);
-                        graphics.DrawLine(p,0,1,4.5f,-3.5f);
-                        using(var b=new SolidBrush(color))graphics.FillEllipse(b,-1.6f,-.6f,3.2f,3.2f);
+                        using(var b=Ui.Gradient(new RectangleF(-10,-10,20,20)))
+                        {
+                            p.Brush=b;p.Width=2;graphics.DrawArc(p,-9,-8,18,18,150,240);
+                            graphics.DrawLine(p,-7.8f,5.5f,7.8f,5.5f);
+                            graphics.DrawLine(p,0,1,4.5f,-3.5f);
+                            graphics.FillEllipse(b,-1.6f,-.6f,3.2f,3.2f);
+                        }
                         break;
                     case "detect":
                         graphics.DrawArc(p,-6,-6,12,12,-55,300);
@@ -121,10 +124,10 @@ namespace NexusAnima240
         protected override void OnPaint(PaintEventArgs e)
         {
             var g=e.Graphics;g.Clear(Parent.BackColor);
-            Color fill=primary ? !Enabled ? Ui.Subtle : pressed ? Color.FromArgb(6,89,76) : hovered ? Color.FromArgb(6,106,89) : Ui.Mint
-                               : pressed ? Ui.Hover : hovered ? Ui.Subtle : Ui.Panel;
             Color ink=!Enabled?Ui.Muted:primary?Color.White:Ui.Text;
-            Ui.Surface(g,ClientRectangle,9,fill,primary?fill:Focused && ShowFocusCues?Ui.Mint:Ui.Line);
+            if(primary && Enabled)Ui.GradientSurface(g,ClientRectangle,9,false,hovered,pressed);
+            else if(Enabled && (hovered || pressed))Ui.GradientSurface(g,ClientRectangle,9,true);
+            else Ui.Surface(g,ClientRectangle,9,Enabled?Ui.Panel:Ui.Subtle,Focused && ShowFocusCues?Ui.Accent:Ui.Line);
             if(Focused && ShowFocusCues && primary && Enabled)
             {
                 var focus=ClientRectangle;focus.Inflate(-Ui.S(3),-Ui.S(3));
@@ -151,7 +154,8 @@ namespace NexusAnima240
             var g=e.Graphics;g.Clear(Parent.BackColor);
             bool active=Enabled && (hovered || (Focused && ShowFocusCues));
             bool close=kind=="close";
-            if(active)Ui.Surface(g,ClientRectangle,7,close?Color.FromArgb(255,238,237):pressed?Ui.Hover:Ui.Subtle,Color.Empty);
+            if(active && close)Ui.Surface(g,ClientRectangle,7,Color.FromArgb(255,238,237),Color.Empty);
+            else if(active)Ui.GradientSurface(g,ClientRectangle,7,true);
             Glyph.Draw(g,kind,Width/2f,Height/2f,!Enabled?Ui.Line:active?(close?Ui.Error:Ui.Text):Ui.Muted);
         }
     }

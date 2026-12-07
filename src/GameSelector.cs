@@ -101,11 +101,11 @@ namespace NexusAnima240
         {
             var g=e.Graphics;g.Clear(Parent.BackColor);
             bool active=popup.Visible || (Focused && ShowFocusCues);
-            Ui.Surface(g,ClientRectangle,10,hovered && Enabled?Ui.Subtle:Ui.Panel,active?Ui.Mint:hovered && Enabled?Ui.Outline:Ui.Line);
+            Ui.Surface(g,ClientRectangle,10,hovered && Enabled?Ui.Subtle:Ui.Panel,active?Ui.Accent:hovered && Enabled?Ui.Outline:Ui.Line);
             if(selectedIndex<0)return;
             Ui.DrawGameIcon(g,Profile.All[selectedIndex],Ui.Rect(12,10,38,38));
             TextRenderer.DrawText(g,Text,Font,new Rectangle(Ui.S(63),0,Width-Ui.S(106),Height),Enabled?Ui.Text:Ui.Muted,Ui.CaptionFlags|TextFormatFlags.EndEllipsis);
-            Glyph.Draw(g,popup.Visible?"up":"down",Width-Ui.S(24),Height/2f,active?Ui.Mint:Ui.Muted);
+            Glyph.Draw(g,popup.Visible?"up":"down",Width-Ui.S(24),Height/2f,active?Ui.Accent:Ui.Muted);
         }
         protected override void Dispose(bool disposing)
         {
@@ -121,11 +121,12 @@ namespace NexusAnima240
             {
                 var g=e.Graphics;
                 using(var bg=new SolidBrush(Ui.Panel))g.FillRectangle(bg,new Rectangle(Point.Empty,Size));
-                if(Selected || Checked)Ui.Surface(g,new Rectangle(Ui.S(5),Ui.S(1),Width-Ui.S(10),Height-2*Ui.S(1)),6,
-                    Selected?Ui.Hover:Ui.Subtle,Color.Empty);
+                var row=new Rectangle(Ui.S(5),Ui.S(1),Width-Ui.S(10),Height-2*Ui.S(1));
+                if(Selected)Ui.GradientSurface(g,row,6,true);
+                else if(Checked)Ui.Surface(g,row,6,Ui.Subtle,Color.Empty);
                 Ui.DrawGameIcon(g,game,Ui.Rect(14,8,28,28));
-                TextRenderer.DrawText(g,Text,Font,new Rectangle(Ui.S(54),0,Width-Ui.S(99),Height),Checked?Ui.Mint:Ui.Text,Ui.CaptionFlags);
-                if(Checked)Glyph.Draw(g,"check",Width-Ui.S(24),Height/2f,Ui.Mint);
+                TextRenderer.DrawText(g,Text,Font,new Rectangle(Ui.S(54),0,Width-Ui.S(99),Height),Checked?Ui.Accent:Ui.Text,Ui.CaptionFlags);
+                if(Checked)Glyph.Draw(g,"check",Width-Ui.S(24),Height/2f,Ui.Accent);
             }
         }
         private sealed class GameListRenderer : ToolStripProfessionalRenderer

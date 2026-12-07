@@ -64,8 +64,7 @@ namespace NexusAnima240
             if(!e.Item.Selected || !e.Item.Enabled)return;
             e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
             int inset=Ui.S(5);
-            using(var shape=Ui.Rounded(new RectangleF(inset,0,e.Item.Width-2*inset,e.Item.Height),Ui.S(5)))
-            using(var brush=new SolidBrush(Ui.Hover))e.Graphics.FillPath(brush,shape);
+            Ui.GradientSurface(e.Graphics,new Rectangle(inset,0,e.Item.Width-2*inset,e.Item.Height),5,true);
         }
 
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
@@ -77,7 +76,7 @@ namespace NexusAnima240
             graphics.SmoothingMode=SmoothingMode.AntiAlias;
             graphics.TranslateTransform(Ui.S(15),e.Item.Height/2f-8*Ui.Scale);
             graphics.ScaleTransform(Ui.Scale,Ui.Scale);
-            using(var pen=new Pen(active?Ui.Mint:Ui.Muted,1.45f))
+            using(var pen=new Pen(active?Ui.Accent:Ui.Muted,1.45f))
             {
                 pen.StartCap=pen.EndCap=LineCap.Round;pen.LineJoin=LineJoin.Round;
                 if((bool)e.Item.Tag)
@@ -94,7 +93,7 @@ namespace NexusAnima240
             graphics.Restore(state);
             int left=Ui.S(42);
             var bounds=new Rectangle(left,0,e.Item.Width-left-Ui.S(8),e.Item.Height);
-            TextRenderer.DrawText(graphics,e.Text,e.TextFont,bounds,active?Ui.Mint:e.Item.Enabled?Ui.Text:Ui.Muted,
+            TextRenderer.DrawText(graphics,e.Text,e.TextFont,bounds,active?Ui.Accent:e.Item.Enabled?Ui.Text:Ui.Muted,
                 TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
         }
 

@@ -16,14 +16,32 @@ namespace NexusAnima240
         internal static float Scale=1;
         internal static readonly Color Background=Color.White;
         internal static readonly Color Panel=Color.White;
-        internal static readonly Color Subtle=Color.FromArgb(245,247,246);
-        internal static readonly Color Text=Color.FromArgb(32,38,37);
-        internal static readonly Color Muted=Color.FromArgb(102,113,110);
-        internal static readonly Color Mint=Color.FromArgb(8,123,105);
-        internal static readonly Color Hover=Color.FromArgb(237,246,243);
-        internal static readonly Color Line=Color.FromArgb(220,227,224);
-        internal static readonly Color Outline=Color.FromArgb(167,183,177);
+        internal static readonly Color Subtle=Color.FromArgb(244,247,249);
+        internal static readonly Color Text=Color.FromArgb(29,39,49);
+        internal static readonly Color Muted=Color.FromArgb(96,112,124);
+        internal static readonly Color Accent=Color.FromArgb(5,104,133);
+        internal static readonly Color Line=Color.FromArgb(218,227,232);
+        internal static readonly Color Outline=Color.FromArgb(151,180,195);
         internal static readonly Color Error=Color.FromArgb(180,54,49);
+        internal static LinearGradientBrush Gradient(RectangleF bounds,bool soft=false,bool hovered=false,bool pressed=false)
+        {
+            Color blue=soft?Color.FromArgb(230,240,255):Color.FromArgb(38,103,215);
+            Color teal=soft?Color.FromArgb(222,248,239):Color.FromArgb(0,131,107);
+            if(pressed || hovered)
+            {
+                float shade=pressed?.78f:.9f;
+                blue=Color.FromArgb((int)(blue.R*shade),(int)(blue.G*shade),(int)(blue.B*shade));
+                teal=Color.FromArgb((int)(teal.R*shade),(int)(teal.G*shade),(int)(teal.B*shade));
+            }
+            return new LinearGradientBrush(bounds,blue,teal,LinearGradientMode.Horizontal);
+        }
+        internal static void GradientSurface(Graphics g,Rectangle bounds,int radius,bool soft=false,bool hovered=false,bool pressed=false)
+        {
+            var saved=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;
+            using(var path=Rounded(bounds,S(radius)))
+            using(var brush=Gradient(bounds,soft,hovered,pressed))g.FillPath(brush,path);
+            g.Restore(saved);
+        }
         internal const TextFormatFlags CaptionFlags=TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix;
         private static readonly Dictionary<string,Bitmap> GameImages=new Dictionary<string,Bitmap>();
         internal static void DrawGameIcon(Graphics g,GameProfile game,Rectangle bounds)
@@ -322,7 +340,7 @@ namespace NexusAnima240
         {
             base.OnPaint(e);
             var g=e.Graphics;
-            Glyph.Draw(g,"gauge",Ui.S(32),Ui.S(26),Ui.Mint);
+            Glyph.Draw(g,"gauge",Ui.S(32),Ui.S(26),Ui.Accent);
             using(var p=new Pen(Ui.Line))
             {
                 g.DrawLine(p,0,Ui.S(52),Width,Ui.S(52));
@@ -330,7 +348,9 @@ namespace NexusAnima240
             }
             if(fps!=null && (invalid || (fps.Focused && !fps.ReadOnly)))
             {
-                using(var p=new Pen(invalid?Ui.Error:Ui.Mint,Ui.S(1.5f)))
+                var line=Rectangle.FromLTRB(fps.Left,Ui.S(218),suffix.Right-Ui.S(18),Ui.S(220));
+                using(var brush=Ui.Gradient(line))
+                using(var p=invalid?new Pen(Ui.Error,Ui.S(1.5f)):new Pen(brush,Ui.S(1.5f)))
                     g.DrawLine(p,fps.Left,Ui.S(219),suffix.Right-Ui.S(18),Ui.S(219));
             }
         }
@@ -479,7 +499,7 @@ namespace NexusAnima240
         }
         private void PathStatus(string text,bool error)
         {
-            pathStatus.ForeColor=error?Ui.Error:Ui.Mint;pathStatus.Text=text;
+            pathStatus.ForeColor=error?Ui.Error:Ui.Accent;pathStatus.Text=text;
         }
         private void SavePath(string path,string message)
         {
