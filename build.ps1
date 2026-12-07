@@ -2,7 +2,7 @@ param([string]$OutputPath, [string]$NativeCompiler)
 $ErrorActionPreference = 'Stop'
 $compilerPath = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $sourceRoot = Join-Path $PSScriptRoot 'src'
-$outputFile = Join-Path $PSScriptRoot 'NexusAnimaFPS.exe'
+$outputFile = Join-Path $PSScriptRoot 'FireFly Unlocker.exe'
 if ($OutputPath) { $outputFile = $OutputPath }
 $sources = Get-ChildItem -LiteralPath $sourceRoot -Filter '*.cs' | ForEach-Object { $_.FullName }
 $iconFile = Join-Path $PSScriptRoot 'assets\NexusAnima.ico'

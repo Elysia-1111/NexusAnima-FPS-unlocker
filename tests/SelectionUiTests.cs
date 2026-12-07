@@ -19,7 +19,7 @@ namespace NexusAnima240
         private static void CheckSelection(MainForm form,GameProfile game,string path)
         {
             var settings=Field<AppSettings>(form,"settings");
-            Check(form.Text==game.Name+" FPS解锁工具" && Field<GameSelector>(form,"gameSelector").Text==game.Name,"Window or header title does not match the selection");
+            Check(form.Text=="FireFly Unlocker · "+game.Name && Field<GameSelector>(form,"gameSelector").Text==game.Name,"Window or header title does not match the selection");
             Check(settings.SelectedGame==game && settings.GamePath==path,"Selection did not activate its own saved path");
             var expected=Ui.IconFor(game);
             Check(IconBytes(form.Icon)==IconBytes(expected),"Window icon does not match the game");

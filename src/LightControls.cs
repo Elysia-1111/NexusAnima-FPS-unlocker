@@ -50,7 +50,7 @@ namespace NexusAnima240
                         }
                         break;
                     case "gauge":
-                        using(var b=Ui.Gradient(new RectangleF(-10,-10,20,20)))
+                        using(var b=Ui.Gradient(new RectangleF(-10,-10,20,20),lineArt:true))
                         {
                             p.Brush=b;p.Width=2;graphics.DrawArc(p,-9,-8,18,18,150,240);
                             graphics.DrawLine(p,-7.8f,5.5f,7.8f,5.5f);
@@ -124,14 +124,14 @@ namespace NexusAnima240
         protected override void OnPaint(PaintEventArgs e)
         {
             var g=e.Graphics;g.Clear(Parent.BackColor);
-            Color ink=!Enabled?Ui.Muted:primary?Color.White:Ui.Text;
+            Color ink=Enabled?Ui.Text:Ui.Muted;
             if(primary && Enabled)Ui.GradientSurface(g,ClientRectangle,9,false,hovered,pressed);
             else if(Enabled && (hovered || pressed))Ui.GradientSurface(g,ClientRectangle,9,true);
             else Ui.Surface(g,ClientRectangle,9,Enabled?Ui.Panel:Ui.Subtle,Focused && ShowFocusCues?Ui.Accent:Ui.Line);
             if(Focused && ShowFocusCues && primary && Enabled)
             {
                 var focus=ClientRectangle;focus.Inflate(-Ui.S(3),-Ui.S(3));
-                Ui.Surface(g,focus,6,Color.Empty,Color.FromArgb(210,255,255,255));
+                Ui.Surface(g,focus,6,Color.Empty,Ui.Accent);
             }
             bool drawIcon=Enabled && symbol!=null;
             int width=TextRenderer.MeasureText(g,Text,Font,Size.Empty,Ui.CaptionFlags).Width;

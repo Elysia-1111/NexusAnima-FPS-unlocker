@@ -1,10 +1,10 @@
 # v1.5.1 · A lighter interface
 
-**FPS Unlocker** · Developer: **MissPinkElf**
+**FireFly Unlocker** · Developer: **MissPinkElf**
 
 ## Interface updates
 
-- The main window and settings now use a light theme with updated typography, icons, buttons and spacing.
+- The app is now called FireFly Unlocker. The main window and settings use a light theme, with a sky blue to mint green gradient on the launch button.
 - Click the game icon or name at the top to see all five games. A checkmark shows the current selection. Use the arrow keys to navigate, Enter to confirm or Esc to cancel.
 - Click the frame rate once to replace it. Input errors appear directly below the number.
 - The tray menu matches the light theme and keeps both Open and Exit commands.
@@ -23,9 +23,9 @@ The tool changes the frame-rate limit. Actual FPS still depends on PC performanc
 
 ## Download and use
 
-1. Obtain **`NexusAnimaFPS-MissPinkElf-v1.5.1.zip`** and extract the entire archive. If it is not listed in GitHub Releases, this test version has not been published yet.
+1. Obtain **`FireFly-Unlocker-MissPinkElf-v1.5.1.zip`** and extract the entire archive. If it is not listed in GitHub Releases, this test version has not been published yet.
 2. Exit the game and the old tool normally. Replace the files in the existing tool folder, keeping its `data` folder. Keep the tool outside the game folder.
-3. Run **`NexusAnimaFPS.exe`** and select a game from the main window's **game dropdown**.
+3. Run **`FireFly Unlocker.exe`** and select a game from the main window's **game dropdown**.
 4. If the path is not found, click the gear icon and select the appropriate file: **`BH3.exe`** for Honkai Impact 3rd, **`YuanShen.exe`** for Genshin Impact, **`StarRail.exe`** for Star Rail, **`NexusAnima.exe`** for Nexus Anima, or **`PetitPlanet.exe`** for Petit Planet.
 5. Enter a valid positive whole number for Honkai Impact 3rd, or a whole number from `1–240` for the other games. Click **启动游戏 (Launch game)** and allow administrator permission when Windows prompts you. Switching games is disabled during launch and while the game is running.
 

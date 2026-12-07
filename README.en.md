@@ -1,4 +1,4 @@
-# FPS Unlocker · Honkai Impact 3rd / Genshin Impact / Star Rail / Nexus Anima / Petit Planet
+# FireFly Unlocker · Honkai Impact 3rd / Genshin Impact / Star Rail / Nexus Anima / Petit Planet
 
 [简体中文](README.md)
 
@@ -30,11 +30,11 @@ Honkai Impact 3rd support depends on the format of its saved graphics settings. 
 
 1. **Download and extract**
 
-   Check the repository's **[Releases](https://github.com/Elysia-1111/NexusAnima-FPS-unlocker/releases)** page for published versions. The v1.5.1 test package is named **`NexusAnimaFPS-MissPinkElf-v1.5.1.zip`**. If it is not listed, this version has not been published yet. Extract the entire archive into a separate folder outside the game folder.
+   Check the repository's **[Releases](https://github.com/Elysia-1111/NexusAnima-FPS-unlocker/releases)** page for published versions. The v1.5.1 test package is named **`FireFly-Unlocker-MissPinkElf-v1.5.1.zip`**. If it is not listed, this version has not been published yet. Extract the entire archive into a separate folder outside the game folder.
 
 2. **Launch the game**
 
-   Run the extracted **`NexusAnimaFPS.exe`**. Click the **game icon or name** at the top to open the list and choose a game. Click the large number to replace it with your target frame rate, then click **启动游戏 (Launch game)**. Honkai Impact 3rd accepts valid positive whole numbers such as `300`, `360` or `480`; the other games accept whole numbers from 1 to 240, such as `120`, `144` or `240`.
+   Run the extracted **`FireFly Unlocker.exe`**. Click the **game icon or name** at the top to open the list and choose a game. Click the large number to replace it with your target frame rate, then click **启动游戏 (Launch game)**. Honkai Impact 3rd accepts valid positive whole numbers such as `300`, `360` or `480`; the other games accept whole numbers from 1 to 240, such as `120`, `144` or `240`.
 
    *If Windows asks for administrator permission, click “Yes.” The tool needs this permission to apply the frame-rate setting.*
 

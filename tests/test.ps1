@@ -4,7 +4,7 @@ $repositoryRoot=Split-Path -Parent $PSScriptRoot
 $testOutput=Join-Path $PSScriptRoot 'bin'
 $mockDirectory=Join-Path $testOutput 'native-test'
 New-Item -ItemType Directory -Path $mockDirectory -Force | Out-Null
-& (Join-Path $repositoryRoot 'build.ps1') -OutputPath (Join-Path $testOutput 'NexusAnimaFPS.exe') -NativeCompiler $NativeCompiler
+& (Join-Path $repositoryRoot 'build.ps1') -OutputPath (Join-Path $testOutput 'FireFly Unlocker.exe') -NativeCompiler $NativeCompiler
 $native=Join-Path $repositoryRoot 'native\bin'
 $profileFile=Join-Path $repositoryRoot 'profiles.json'
 $gameProfiles=@(Get-Content -LiteralPath $profileFile -Raw -Encoding UTF8 | ConvertFrom-Json | Where-Object {$_.UnlockMode -ne 'registry'})

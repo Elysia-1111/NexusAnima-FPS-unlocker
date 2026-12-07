@@ -16,24 +16,29 @@ namespace NexusAnima240
         internal static float Scale=1;
         internal static readonly Color Background=Color.White;
         internal static readonly Color Panel=Color.White;
-        internal static readonly Color Subtle=Color.FromArgb(244,247,249);
-        internal static readonly Color Text=Color.FromArgb(29,39,49);
-        internal static readonly Color Muted=Color.FromArgb(96,112,124);
-        internal static readonly Color Accent=Color.FromArgb(5,104,133);
-        internal static readonly Color Line=Color.FromArgb(218,227,232);
-        internal static readonly Color Outline=Color.FromArgb(151,180,195);
+        internal static readonly Color Subtle=Color.FromArgb(244,248,249);
+        internal static readonly Color Text=Color.FromArgb(44,55,76);
+        internal static readonly Color Muted=Color.FromArgb(101,114,132);
+        internal static readonly Color Accent=Color.FromArgb(22,110,115);
+        internal static readonly Color Line=Color.FromArgb(220,230,234);
+        internal static readonly Color Outline=Color.FromArgb(142,194,201);
         internal static readonly Color Error=Color.FromArgb(180,54,49);
-        internal static LinearGradientBrush Gradient(RectangleF bounds,bool soft=false,bool hovered=false,bool pressed=false)
+        internal static LinearGradientBrush Gradient(RectangleF bounds,bool soft=false,bool hovered=false,bool pressed=false,bool lineArt=false)
         {
-            Color blue=soft?Color.FromArgb(230,240,255):Color.FromArgb(38,103,215);
-            Color teal=soft?Color.FromArgb(222,248,239):Color.FromArgb(0,131,107);
-            if(pressed || hovered)
-            {
-                float shade=pressed?.78f:.9f;
-                blue=Color.FromArgb((int)(blue.R*shade),(int)(blue.G*shade),(int)(blue.B*shade));
-                teal=Color.FromArgb((int)(teal.R*shade),(int)(teal.G*shade),(int)(teal.B*shade));
-            }
-            return new LinearGradientBrush(bounds,blue,teal,LinearGradientMode.Horizontal);
+            Color blue,cyan,mint;
+            if(lineArt)
+            {blue=Color.FromArgb(88,153,202);cyan=Color.FromArgb(37,176,176);mint=Color.FromArgb(90,184,143);}
+            else if(soft)
+            {blue=Color.FromArgb(232,245,253);cyan=Color.FromArgb(222,249,246);mint=Color.FromArgb(234,251,236);}
+            else if(pressed)
+            {blue=Color.FromArgb(117,193,226);cyan=Color.FromArgb(91,210,198);mint=Color.FromArgb(148,221,181);}
+            else if(hovered)
+            {blue=Color.FromArgb(130,207,239);cyan=Color.FromArgb(103,228,211);mint=Color.FromArgb(167,235,190);}
+            else
+            {blue=Color.FromArgb(153,216,244);cyan=Color.FromArgb(131,235,219);mint=Color.FromArgb(191,241,204);}
+            var brush=new LinearGradientBrush(bounds,blue,mint,LinearGradientMode.Horizontal);
+            brush.InterpolationColors=new ColorBlend(3) {Colors=new[]{blue,cyan,mint},Positions=new[]{0f,.54f,1f}};
+            return brush;
         }
         internal static void GradientSurface(Graphics g,Rectangle bounds,int radius,bool soft=false,bool hovered=false,bool pressed=false)
         {
@@ -173,7 +178,8 @@ namespace NexusAnima240
             }
             settings.ResolveSelectedPath();
             if(initialFps.HasValue){if(!settings.SelectedGame.AcceptsTarget(initialFps.Value))throw new ArgumentOutOfRangeException("initialFps",settings.SelectedGame.TargetError);settings.FrameRate=initialFps.Value;}
-            var title=Ui.Label("FPS 解锁工具",50,9,194,34,15,Ui.Text,true);
+            var title=new Label {Text=Brand.Name,Bounds=Ui.Rect(50,9,216,34),Font=Ui.NumberFont(17),
+                ForeColor=Ui.Text,TextAlign=ContentAlignment.MiddleLeft,UseMnemonic=false};
             Controls.Add(title);
             settingsButton=new IconButton("settings",Ui.Rect(289,9,34,34)){TabIndex=3};Controls.Add(settingsButton);
             var minimize=new IconButton("minimize",Ui.Rect(333,9,34,34)){TabIndex=4};Controls.Add(minimize);
@@ -233,7 +239,7 @@ namespace NexusAnima240
             var game=settings.SelectedGame;
             fpsHint.Text=invalid?game.TargetError:game.TargetHint;fpsHint.ForeColor=invalid?Ui.Error:Ui.Muted;
             tips.SetToolTip(closeButton,game.UsesRegistry?"退出工具 · 保留崩坏3帧率设置":"关闭并恢复游戏帧率");
-            Text=game.Name+" FPS解锁工具";
+            Text=Brand.Name+" · "+game.Name;
             Icon next=(Icon)Ui.IconFor(game).Clone();
             var previous=selectedGameIcon;selectedGameIcon=next;Icon=next;trayIcon.Icon=next;trayIcon.Text=Text;
             if(previous!=null)previous.Dispose();
@@ -349,7 +355,7 @@ namespace NexusAnima240
             if(fps!=null && (invalid || (fps.Focused && !fps.ReadOnly)))
             {
                 var line=Rectangle.FromLTRB(fps.Left,Ui.S(218),suffix.Right-Ui.S(18),Ui.S(220));
-                using(var brush=Ui.Gradient(line))
+                using(var brush=Ui.Gradient(line,lineArt:true))
                 using(var p=invalid?new Pen(Ui.Error,Ui.S(1.5f)):new Pen(brush,Ui.S(1.5f)))
                     g.DrawLine(p,fps.Left,Ui.S(219),suffix.Right-Ui.S(18),Ui.S(219));
             }
@@ -444,7 +450,7 @@ namespace NexusAnima240
         internal SettingsForm(AppSettings value) : base(416,328)
         {
             settings=value;var game=settings.SelectedGame;
-            Text="设置 · "+game.Name;StartPosition=FormStartPosition.CenterParent;ShowInTaskbar=false;Icon=Ui.IconFor(game);
+            Text=Brand.Name+" · 设置 · "+game.Name;StartPosition=FormStartPosition.CenterParent;ShowInTaskbar=false;Icon=Ui.IconFor(game);
             Controls.Add(Ui.Label("设置",24,9,200,34,16,Ui.Text,true));
             var close=new IconButton("close",Ui.Rect(371,9,34,34)){TabIndex=3};
             close.Click+=delegate {Close();};Controls.Add(close);CancelButton=close;
